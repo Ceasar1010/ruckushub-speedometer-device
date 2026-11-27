@@ -276,7 +276,8 @@ Version 2, **round puck**: `case/case.scad` (OpenSCAD, free). All sizes are numb
 top, taken from the makers' drawings; anything marked CHECK or PHOTO still needs calipers.
 Previews: `case/preview-front.png`, `case/preview-back.png`, `case/preview-exploded.png`.
 STL files for importing into other CAD tools (Solidcraft etc.): `case/stl/` (tub, carrier,
-lid, and all three assembled; millimetres). Regenerate them after changing `case.scad`:
+lid, and all three assembled; millimetres). `speedometer-case-fittest.stl` is just the
+front 12 mm of the tub (screen window, board ring, RST/BOOT holes) for a quick fit print. Regenerate them after changing `case.scad`:
 `openscad -o case/stl/speedometer-case-tub.stl -D 'part="tub"' case/case.scad` (same for
 carrier, lid; `-D 'part="assembly"' -D show_parts=false` for the assembled one).
 Every part renders as a clean solid (checked by exporting STLs), but it is **not ready to

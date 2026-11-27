@@ -24,7 +24,9 @@
 // -------------------------------------------------------------------------
 
 /* [What to show] */
-part = "exploded"; // [assembly, exploded, tub, carrier, lid]
+part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest]
+// fittest = just the front 12 mm of the tub (screen window, board ring, RST/BOOT holes):
+// a quick print to check the board fits before printing the whole case
 show_parts = true;     // see-through stand-ins for board, battery, GPS
 upright = false;       // stand it up as on the bike (preview only)
 
@@ -230,6 +232,7 @@ module stand_ins() {
 module show() {
   if (part == "tub") tub();
   else if (part == "lid") translate([0, 0, lid_t]) rotate([180, 0, 0]) lid();
+  else if (part == "fittest") intersection() { tub(); translate([-100, -100, 0]) cube([200, 200, front_t + gasket_t + board_front_t + 3]); }
   else if (part == "carrier") translate([0, 0, carrier_t]) rotate([180, 0, 0]) carrier();
   else {
     g = part == "exploded" ? 1 : 0;
