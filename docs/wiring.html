@@ -1,0 +1,206 @@
+<title>Speedometer Wiring</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a hobby build, practical wiring sheet
+   IDEA a workbench wiring card: real parts drawn where they sit, wires in their own colours
+   PICTURE one large diagram: bike power, converter, board (back view), battery, GPS, sense divider
+   COLOUR graphite bench in dark, paper white in light; wire colours: 12V orange, 5V red, GND black/grey, TX green, RX blue, sense yellow
+   TYPE Barlow Condensed (labels, like the speedometer) + Inter
+   LAYOUT title, diagram full width (scrolls sideways on a phone), then connection table and checks in two columns */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121315);--panel:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#16171a,#ececee);--mute:light-dark(#5a5d64,#9a9ca3);--edge:light-dark(#cfd1d5,#33363b);--board:light-dark(#dfe8f7,#16243d);--boardedge:light-dark(#3d6fc2,#5c8ee0);--v12:#f28a00;--v5:#e0313a;--gnd:light-dark(#232428,#c3c6cc);--tx:#1f9d57;--rx:#2a6fdb;--sense:#c99700;--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font:700 clamp(34px,4.6vw,48px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.scroll{overflow-x:auto;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+.scroll svg{display:block;min-width:860px;width:100%;height:auto}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+svg text{font-family:"Barlow Condensed",sans-serif;fill:var(--ink)}
+.box{fill:var(--panel);stroke:var(--edge);stroke-width:1.5}
+.t{font-size:19px;font-weight:700}
+.s{font-size:15px;font-weight:600;fill:var(--mute)}
+.p{font-size:15px;font-weight:600}
+.w{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.dot{stroke:var(--panel);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:26px;height:5px;border-radius:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:28px}
+h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--edge);padding:8px 6px}
+td{border-bottom:1px solid var(--edge);padding:9px 6px;vertical-align:top}
+td b{font-weight:600}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ol{margin:0;padding-left:20px}
+ol li{margin-bottom:9px}
+.warn{color:var(--warn);font-weight:600}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--edge)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+
+<div class="band">
+  <h1>Speedometer wiring</h1>
+  <p class="sub">How the board, GPS, battery and bike power connect. The board is drawn from the back, the same way as Waveshare's pinout picture.</p>
+
+  <div class="scroll" role="img" aria-label="Wiring diagram">
+  <svg viewBox="0 0 1060 730" xmlns="http://www.w3.org/2000/svg">
+    <!-- 5 V loop to GPS VCC (drawn first, behind) -->
+    <path class="w" style="stroke:var(--v5)" d="M1010 360 H1040 V22 H215 V330"/>
+    <text x="620" y="16" class="p" text-anchor="middle" style="fill:var(--v5)">5 V to GPS pin 5 (VCC)</text>
+
+    <!-- Battery -->
+    <rect class="box" x="290" y="40" width="190" height="56" rx="8"/>
+    <text x="385" y="64" class="t" text-anchor="middle">LiPo battery 3.7 V</text>
+    <text x="385" y="85" class="s" text-anchor="middle">1000 mAh · 803040</text>
+    <path class="w" style="stroke:var(--v5)" d="M350 96 V150"/>
+    <path class="w" style="stroke:var(--gnd)" d="M400 96 V150"/>
+    <text x="338" y="128" class="p" text-anchor="end" style="fill:var(--v5)">red +</text>
+    <text x="412" y="128" class="p">black −</text>
+
+    <!-- Board -->
+    <circle cx="520" cy="360" r="150" style="fill:var(--board);stroke:var(--boardedge);stroke-width:2.5"/>
+    <text x="520" y="322" class="t" text-anchor="middle">Waveshare ESP32-S3</text>
+    <text x="520" y="344" class="t" text-anchor="middle">Touch-AMOLED-1.43</text>
+    <text x="520" y="368" class="s" text-anchor="middle">back view</text>
+    <text x="520" y="398" class="s" text-anchor="middle">Already on the board:</text>
+    <text x="520" y="417" class="s" text-anchor="middle">screen + touch, SD card,</text>
+    <text x="520" y="436" class="s" text-anchor="middle">motion sensor, clock</text>
+
+    <!-- BAT plug -->
+    <rect class="box" x="320" y="150" width="110" height="38" rx="6"/>
+    <text x="375" y="175" class="p" text-anchor="middle">BAT plug</text>
+    <path d="M430 178 L446 222" style="stroke:var(--boardedge);stroke-width:1.5;stroke-dasharray:3 3"/>
+    <circle class="dot" cx="350" cy="150" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="400" cy="150" r="6" style="fill:var(--gnd)"/>
+
+    <!-- Left header -->
+    <rect class="box" x="230" y="300" width="100" height="120" rx="6"/>
+    <text x="280" y="294" class="s" text-anchor="middle">left header</text>
+    <text x="244" y="336" class="p">5V</text>
+    <text x="244" y="366" class="p">GPIO ?</text>
+    <text x="244" y="396" class="p">GND</text>
+    <path d="M330 360 H370" style="stroke:var(--boardedge);stroke-width:1.5;stroke-dasharray:3 3"/>
+
+    <!-- USB sense divider -->
+    <rect class="box" x="70" y="300" width="120" height="120" rx="6"/>
+    <text x="130" y="292" class="s" text-anchor="middle">USB-sense divider</text>
+    <path d="M150 330 V340 l-7 4 l14 6 l-14 6 l14 6 l-7 4 V360 M150 360 V368 l-7 4 l14 6 l-14 6 l14 6 l-7 4 V390" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+    <text x="136" y="352" class="s" text-anchor="end">100 kΩ</text>
+    <text x="136" y="382" class="s" text-anchor="end">100 kΩ</text>
+    <path class="w" style="stroke:var(--v5)" d="M150 330 H230"/>
+    <path class="w" style="stroke:var(--sense)" d="M150 360 H230"/>
+    <path class="w" style="stroke:var(--gnd)" d="M150 390 H230"/>
+    <circle cx="150" cy="360" r="4" style="fill:var(--sense)"/>
+    <circle cx="215" cy="330" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="230" cy="330" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="230" cy="360" r="6" style="fill:var(--sense)"/>
+    <circle class="dot" cx="230" cy="390" r="6" style="fill:var(--gnd)"/>
+
+    <!-- I2C (later) -->
+    <rect x="292" y="520" width="118" height="44" rx="6" style="fill:none;stroke:var(--edge);stroke-width:1.5;stroke-dasharray:5 4"/>
+    <text x="351" y="540" class="s" text-anchor="middle">I2C plug</text>
+    <text x="351" y="557" class="s" text-anchor="middle">pressure sensor, later</text>
+
+    <!-- USB-C -->
+    <rect class="box" x="478" y="492" width="84" height="32" rx="6"/>
+    <text x="520" y="514" class="p" text-anchor="middle">USB-C</text>
+    <path class="w" style="stroke:var(--v5)" d="M520 524 V636"/>
+    <text x="508" y="596" class="p" text-anchor="end" style="fill:var(--v5)">USB-C cable, right-angle plug</text>
+    <text x="508" y="616" class="s" text-anchor="end">out through the PG7 gland</text>
+
+    <!-- UART plug -->
+    <rect class="box" x="640" y="520" width="120" height="122" rx="6"/>
+    <text x="700" y="512" class="s" text-anchor="middle">UART plug (4-pin)</text>
+    <text x="654" y="556" class="p">GND</text>
+    <text x="654" y="581" class="p">RXD</text>
+    <text x="654" y="606" class="p">TXD</text>
+    <text x="654" y="631" class="p" style="fill:var(--mute)">3V3 · not used</text>
+    <path d="M660 520 L628 490" style="stroke:var(--boardedge);stroke-width:1.5;stroke-dasharray:3 3"/>
+
+    <!-- GPS -->
+    <rect class="box" x="840" y="196" width="170" height="214" rx="8"/>
+    <text x="925" y="186" class="t" text-anchor="middle">Beitian BE-880 GPS</text>
+    <text x="856" y="245" class="p" style="fill:var(--mute)">1 SDA · not used</text>
+    <text x="856" y="275" class="p">2 GND</text>
+    <text x="856" y="305" class="p">3 TX</text>
+    <text x="856" y="335" class="p">4 RX</text>
+    <text x="856" y="365" class="p">5 VCC (5 V)</text>
+    <text x="856" y="395" class="p" style="fill:var(--mute)">6 SCL · not used</text>
+
+    <!-- GPS data wires -->
+    <path class="w" style="stroke:var(--gnd)" d="M840 270 H780 V550 H760"/>
+    <path class="w" style="stroke:var(--tx)" d="M840 300 H800 V575 H760"/>
+    <path class="w" style="stroke:var(--rx)" d="M840 330 H820 V600 H760"/>
+    <circle class="dot" cx="840" cy="270" r="6" style="fill:var(--gnd)"/>
+    <circle class="dot" cx="840" cy="300" r="6" style="fill:var(--tx)"/>
+    <circle class="dot" cx="840" cy="330" r="6" style="fill:var(--rx)"/>
+    <circle class="dot" cx="1010" cy="360" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="760" cy="550" r="6" style="fill:var(--gnd)"/>
+    <circle class="dot" cx="760" cy="575" r="6" style="fill:var(--tx)"/>
+    <circle class="dot" cx="760" cy="600" r="6" style="fill:var(--rx)"/>
+
+    <!-- Bike power -->
+    <rect class="box" x="40" y="640" width="250" height="70" rx="8"/>
+    <text x="56" y="668" class="t">Bike 12 V</text>
+    <text x="56" y="692" class="s">on only with the ignition key</text>
+    <path class="w" style="stroke:var(--v12)" d="M290 658 H350 M378 658 H430"/>
+    <rect x="350" y="649" width="28" height="18" rx="4" style="fill:var(--panel);stroke:var(--v12);stroke-width:2"/>
+    <text x="364" y="640" class="p" text-anchor="middle" style="fill:var(--v12)">2 A fuse</text>
+    <path class="w" style="stroke:var(--gnd)" d="M290 692 H430"/>
+    <text x="300" y="686" class="s">ground</text>
+    <rect class="box" x="430" y="636" width="200" height="74" rx="8"/>
+    <text x="530" y="664" class="t" text-anchor="middle">12 V → 5 V USB-C</text>
+    <text x="530" y="688" class="s" text-anchor="middle">waterproof converter</text>
+  </svg>
+  </div>
+  <p class="hint">On a phone, slide the diagram sideways. Pin order on the board's plugs: go by the labels printed on the board.</p>
+  <ul class="legend">
+    <li><i style="background:var(--v12)"></i>Bike 12 V</li>
+    <li><i style="background:var(--v5)"></i>5 V / battery +</li>
+    <li><i style="background:var(--gnd)"></i>Ground</li>
+    <li><i style="background:var(--tx)"></i>GPS TX → board RXD</li>
+    <li><i style="background:var(--rx)"></i>Board TXD → GPS RX</li>
+    <li><i style="background:var(--sense)"></i>USB-sense signal</li>
+  </ul>
+
+  <div class="cols">
+    <div>
+      <h2>Every connection</h2>
+      <table class="stack">
+        <thead><tr><th>From</th><th>To</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v12)"></span><b>Bike 12 V (switched)</b></td><td data-l="To">Converter input +, through a 2 A fuse</td><td data-l="Notes">A circuit that is off with the key</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Bike ground</b></td><td data-l="To">Converter input −</td><td data-l="Notes"></td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Converter USB-C</b></td><td data-l="To">Board USB-C</td><td data-l="Notes">Right-angle plug, through the gland</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Battery red +</b></td><td data-l="To">BAT plug +</td><td data-l="Notes">Check polarity first</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Battery black −</b></td><td data-l="To">BAT plug −</td><td data-l="Notes"></td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>GPS pin 5 VCC</b></td><td data-l="To">Left header 5V</td><td data-l="Notes">Not 3V3: the GPS needs 3.6–5.5 V</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>GPS pin 2 GND</b></td><td data-l="To">UART plug GND</td><td data-l="Notes"></td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--tx)"></span><b>GPS pin 3 TX</b></td><td data-l="To">UART plug RXD</td><td data-l="Notes">Crossed: TX goes to RX</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--rx)"></span><b>GPS pin 4 RX</b></td><td data-l="To">UART plug TXD</td><td data-l="Notes">Crossed: RX goes to TX</td></tr>
+          <tr><td data-l="From"><b>GPS pins 1, 6</b></td><td data-l="To">Nothing</td><td data-l="Notes">Compass; tape the ends</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Left header 5V</b></td><td data-l="To">Divider top (100 kΩ)</td><td data-l="Notes">Same pin as GPS VCC</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--sense)"></span><b>Divider middle</b></td><td data-l="To">Left header GPIO ?</td><td data-l="Notes">One of 1, 2, 3, 5, 6, 7, 17, 18</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Divider bottom (100 kΩ)</b></td><td data-l="To">Left header GND</td><td data-l="Notes"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>Before the first power-up</h2>
+      <ol>
+        <li><span class="warn">Battery polarity:</span> line up the red wire with the + printed by the BAT plug. Reversed, it can destroy the board.</li>
+        <li><b>5V pin:</b> with a multimeter, check it reads about 5 V on USB and about 0 V on battery alone. The auto-off depends on it.</li>
+        <li><b>GPS TX voltage:</b> power the GPS at 5 V on its own and measure TX to GND. It should be about 3.3 V or less before it goes to the board.</li>
+        <li><b>UART plug pin order:</b> unknown until the board is here. Go by the board's printed labels, not this drawing's order or the wire colours.</li>
+        <li><b>GPIO ? for USB sense:</b> we pick the exact pin when writing the code; any of the listed ones works.</li>
+        <li><b>Joins:</b> solder and heat-shrink them. Twisted wires shake loose on a bike.</li>
+        <li><b>Converter:</b> wire it to a circuit that switches off with the key, so the speedometer goes to sleep when you park.</li>
+      </ol>
+    </div>
+  </div>
+</div>

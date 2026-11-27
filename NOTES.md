@@ -145,6 +145,10 @@ satellite data, so the next start is a fast hot start (about 1 s).
 
 ## How it works
 
+**Wiring diagram:** `docs/wiring.png` (picture) and `docs/wiring.html` (open in a browser;
+includes the full connection list and pre-power checks). Also a private claude.ai artifact:
+https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
+
 ### GPS
 - **BE-880**: data on the board's **UART SH1.0 connector** (GPS TX → board RXD, GPS RX →
   board TXD, GND), but **VCC from the 5V header pin** (it needs 3.6–5.5 V; the connector's
