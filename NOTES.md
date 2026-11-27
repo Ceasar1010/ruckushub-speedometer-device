@@ -305,9 +305,10 @@ The kit's rule for printed holes: hole diameter = its "D3", hole depth = insert 
 
 - If the M3 screws on hand aren't countersunk (flat-head), the lid's countersinks should
   become counterbores: change `lid_head_d` and the countersink line in `lid()`.
-- The board's M2 holes are drawn "M2.00-H4": they may be threaded. If they aren't, use
-  M2 nuts on the display side only if there's room; otherwise M2 inserts (kit has them,
-  hole Ø 2.9) can't help here because the holes are in the board itself. CHECK on the board.
+- The board's M2 holes are drawn "M2.00-H4" and look like brass in the photo, so they are
+  probably threaded. CHECK on the board. If they aren't threaded, there is likely no room
+  for nuts between the board and the display; the fallback is to clamp the board's edge
+  between the tub's centring ring and the carrier.
 - M3 nuts: not needed in this version (spares).
 
 Inside, front to back: TPU gasket ring, board (6.2 glass + PCB, 4.0 parts), carrier, foam,
