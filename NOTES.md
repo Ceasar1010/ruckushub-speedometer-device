@@ -4,8 +4,8 @@ A GPS speedometer for motorcycles and scooters (Ruckus, Grom, minis), built on a
 round AMOLED ESP32-S3 board. Part of the RuckusHub ecosystem: rides recorded on the
 device end up on https://ruckushub.me through the Speedometer phone app.
 
-Status (Nov 2026): parts ordered (BE-880 GPS). Board and GPS specs recorded from the listings. Interface designed and approved. Case is a first
-concept with placeholder board sizes. No firmware yet.
+Status (Nov 2026): parts ordered (BE-880 GPS). Board and GPS specs recorded from the listings. Interface approved, with themes and elevation. Case version 2 (round) drawn from the specs,
+not yet checked against the real parts. No firmware yet.
 
 ---
 
@@ -206,6 +206,19 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 - Font: **Barlow Condensed** (bold for the speed, semibold for labels).
 - Big speed number 172 px white, unit (MPH / KM/H) under it, satellites with a dot at the
   top (green = fix, amber = searching), "MAX nn" at the bottom.
+- **Elevation** under MAX: a small mountain icon and the height, e.g. "1,230 FT"
+  (feet with mph, metres with km/h). GPS height smoothed over ~3 s, rounded to 10 ft / 3 m.
+  "-- FT" until there is a fix. Can be hidden in settings.
+- **Themes** (background colours; colours listed in `simulator.html`, `THEMES`):
+  - **Black** (default; best in sun, least power: AMOLED black pixels are off)
+  - **Red, Orange, Green, Blue, Purple**: deep in the middle behind the number, full
+    colour at the rim; white number, light tinted labels
+  - **Yellow, White, Hi-Viz**: light backgrounds with a black number, dark labels and a
+    deeper green / orange / red arc; pop-ups switch to light versions. These use the most power.
+  - **Ruckus**: charcoal with an orange rim ring and orange unit label
+  - **Night**: everything in dim red
+  - **Auto**: Black by day, Night after sunset (from GPS time and position)
+  - The arc always sits on a dark band, so green / amber / red read on every colour.
 - Power-off overlay: "Power off / Shutting down in 3 / Restore power to cancel".
 - Boot screen: "GPS" in green, "Speedometer" under it.
 
@@ -216,7 +229,7 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 - Pages: **Units** (tap: MPH / KM/H) · **Gauge top speed** (tap: 40, 60, 80, 100, 120, 160,
   Auto; Auto picks the next scale above the all-time max × 1.15, 60 if none yet) ·
   **Trip max** (hold the Reset button 1.5 s, red ring fills) · **Brightness** (tap: Auto, Low,
-  Medium, High).
+  Medium, High) · **Elevation** (tap: Show / Hide) · **Theme** (tap through the themes above).
 - Closes after 10 s untouched ("Closing in n" for the last 3 s), or when the bike moves.
 - Settings saved in flash (NVS), kept through power-off.
 - Gloves: BOOT button (GPIO0) as a backup (hold = open settings, press = next), reachable
@@ -259,34 +272,49 @@ Other ideas discussed: also write a GPX copy for other sites; WiFi download page
 
 ## Case
 
-First concept: `case/case.scad` (OpenSCAD, free). All sizes are numbers at the top.
+Version 2, **round puck**: `case/case.scad` (OpenSCAD, free). All sizes are numbers at the
+top, taken from the makers' drawings; anything marked CHECK or PHOTO still needs calipers.
 Previews: `case/preview-front.png`, `case/preview-back.png`, `case/preview-exploded.png`.
+Every part renders as a clean solid (checked by exporting STLs), but it is **not ready to
+print** until the board and GPS are measured.
 
-- Tub (front window + walls) and a screw-on back lid. Inside, front to back: TPU gasket
-  ring, board, foam, battery, foam.
-- **GPS pod on top, antenna facing the sky**, only plastic above it. Never behind the
-  battery or board (the battery foil and the board block GPS). The BE-880 is
-  28 × 28 × 11 mm plus its side connector, bigger than the BN-220 the first concept
-  was drawn for: the pod must grow.
-- **Next case version: round.** The board is a Ø 46 mm disc held by 4 × M2 holes, so a
-  round housing (a puck) fits it better than the square first concept. Use the M2 holes
-  (standoffs from the lid side) instead of clamping the corners.
-- 4 corner pillars: M2.5 heat-set inserts for the lid screws; their ends clamp the board
-  against the front gasket.
-- Lid gasket groove (1.5 mm TPU cord or printed TPU). Pressure vent hole (M5, Gore-style).
-- **PG7 cable gland** in the bottom for the power cable (sealed, no open USB hole).
-- **AMPS pattern (30 × 38 mm, M4, nut traps)** on the lid: fits RAM 1" ball bases, bar
-  clamps and most mount bases. Magnet mounts are fine for the electronics but not alone
-  on a bike: vibration. Use a mechanical mount; rubber dampers.
+Three printed parts:
+1. **Tub**: round front with the screen window (Ø 36.75 + an outward chamfer), a ring that
+   centres the Ø 46 board, the GPS pod on top, 4 lid-screw ears at the back (45° undersides,
+   no support needed), cable gland, vent, RST and BOOT access holes.
+2. **Carrier plate**: a disc behind the board. The board screws to it through its own
+   **4 × M2 holes** (short posts reach past the 4 mm of parts on the board's back). Notches
+   for the right-angle USB-C plug (bottom), the GPS wires (top) and the battery wires (BAT,
+   top left).
+3. **Lid**: gasket groove, 4 countersunk M2.5 screws into heat-set inserts in the ears,
+   **AMPS pattern (30 × 38 mm, M4, hex-nut traps)** for a RAM 1" ball base or bar clamp.
+
+Inside, front to back: TPU gasket ring, board (6.2 glass + PCB, 4.0 parts), carrier, foam,
+battery, foam. The battery's diagonal (50 mm) sets the inside diameter (51.2 mm), not the
+board.
+
+- **GPS pod on top, antenna facing the sky**, only plastic (3 mm) above it. The BE-880 lies
+  flat, bottom face just above the board's edge; 6 mm room beside it for its 6-pin plug.
+  Never behind the battery or board (the battery foil and the board block GPS).
+- The board's **USB-C is at the bottom**: use a **right-angle USB-C plug** that turns back
+  into the case; the cable leaves through the **PG7 cable gland** at the bottom.
+- RST (about 35° above right) and BOOT (about 30° below right), seen from the back, get
+  4 mm access holes for a paperclip; plug with rubber caps. Angles judged from the photo.
+- Pressure vent (M5, Gore-style) on the left side; it also lets a future pressure sensor
+  (slope, next version) read outside air.
 - Material: **ASA** (best in sun and heat), PETG second choice. **Not PLA** (softens
-  around 55–60 °C on a dashboard / in the sun). TPU for the gasket.
-- Inside: hot glue or silicone on the battery plug (it has no latch), foam around the
-  battery, soldered and heat-shrunk GPS wires. Optional conformal coating.
-- To do once measured: real board size, screen position, USB-C plug room (right-angle
-  plug), RST/BOOT access holes, SD access, check the battery clears the pillars
-  (the file prints a warning if not).
-- First concept's outside size: about 53 × 60 × 28 mm (square, placeholders, BN-220 sized;
-  superseded once the round version is drawn).
+  around 55–60 °C). TPU for the gaskets.
+- Inside: hot glue or silicone on the battery plug (no latch), foam around the battery,
+  soldered and heat-shrunk GPS wires. Optional conformal coating.
+- Size now: about **57 mm across (65 at the ears) × 67 mm tall (with the GPS pod) ×
+  36 mm deep**. The depth is set by the GPS (28 mm front to back).
+- To check once the parts are here: board diameter and thickness, the 4 M2 hole positions
+  (is 32.50 centre-to-centre?), whether the holes are threaded (else M2 nuts), RST/BOOT/USB
+  angles, battery and BE-880 sizes, right-angle USB-C plug size.
+- Ideas for later: a sun visor over the screen; a thinner version with the GPS in a
+  separate pod on a cable.
+
+Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
 
 ---
 
