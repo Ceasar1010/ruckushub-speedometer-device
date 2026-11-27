@@ -286,8 +286,29 @@ Three printed parts:
    **4 × M2 holes** (short posts reach past the 4 mm of parts on the board's back). Notches
    for the right-angle USB-C plug (bottom), the GPS wires (top) and the battery wires (BAT,
    top left).
-3. **Lid**: gasket groove, 4 countersunk M2.5 screws into heat-set inserts in the ears,
-   **AMPS pattern (30 × 38 mm, M4, hex-nut traps)** for a RAM 1" ball base or bar clamp.
+3. **Lid** (7 mm thick): gasket groove, 4 countersunk **M3** screws into **M3 heat-set
+   inserts** in the tub's ears, and the **AMPS pattern (30 × 38 mm)** as 4 **M4 heat-set
+   inserts** facing out, so a RAM 1" ball base or bar clamp bolts straight on without
+   opening the case.
+
+**Hardware (owner has M3 screws and nuts, and a 3DZWMAN heat-set insert kit).**
+The kit's rule for printed holes: hole diameter = its "D3", hole depth = insert length
++ 1 mm, plastic around it at least "W".
+
+| Where | What | Hole in the print |
+| --- | --- | --- |
+| Tub ears (4) | M3 inserts, M3 × 4 × 4.2 | Ø 4.0, 5 deep, 1.6 wall (as drawn) |
+| Lid → tub (4) | M3 countersunk screws, **10 mm** long | Ø 3.4 through, countersink Ø 6.2 |
+| Lid, mount (4) | M4 inserts, M4 × 5 × 5, from the outside face | Ø 4.7, 6 deep |
+| Mount → lid (4) | M4 screws, length = mount base thickness + 4 mm | (in the insert) |
+| Board → carrier (4) | **M2 screws, about 6 mm** (not in the kit: buy a few) | Ø 2.3 through, counterbore Ø 4.2 |
+
+- If the M3 screws on hand aren't countersunk (flat-head), the lid's countersinks should
+  become counterbores: change `lid_head_d` and the countersink line in `lid()`.
+- The board's M2 holes are drawn "M2.00-H4": they may be threaded. If they aren't, use
+  M2 nuts on the display side only if there's room; otherwise M2 inserts (kit has them,
+  hole Ø 2.9) can't help here because the holes are in the board itself. CHECK on the board.
+- M3 nuts: not needed in this version (spares).
 
 Inside, front to back: TPU gasket ring, board (6.2 glass + PCB, 4.0 parts), carrier, foam,
 battery, foam. The battery's diagonal (50 mm) sets the inside diameter (51.2 mm), not the
@@ -306,8 +327,8 @@ board.
   around 55–60 °C). TPU for the gaskets.
 - Inside: hot glue or silicone on the battery plug (no latch), foam around the battery,
   soldered and heat-shrunk GPS wires. Optional conformal coating.
-- Size now: about **57 mm across (65 at the ears) × 67 mm tall (with the GPS pod) ×
-  36 mm deep**. The depth is set by the GPS (28 mm front to back).
+- Size now: about **57 mm across (68 at the ears) × 67 mm tall (with the GPS pod) ×
+  38 mm deep** including the 7 mm lid. The tub's depth is set by the GPS (28 mm front to back).
 - To check once the parts are here: board diameter and thickness, the 4 M2 hole positions
   (is 32.50 centre-to-centre?), whether the holes are threaded (else M2 nuts), RST/BOOT/USB
   angles, battery and BE-880 sizes, right-angle USB-C plug size.

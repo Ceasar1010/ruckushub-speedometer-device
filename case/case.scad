@@ -12,7 +12,8 @@
 //   inside: board, screwed by its 4 M2 holes to a printed CARRIER plate;
 //           behind the carrier: foam, battery, foam
 //   top:    GPS pod for the BE-880, antenna facing up (+Y), only plastic above it
-//   back:   screw-on lid (4 ears), gasket groove, AMPS mount pattern
+//   back:   lid on 4 x M3 screws into M3 heat-set inserts in the ears, gasket groove,
+//           AMPS mount pattern into 4 x M4 heat-set inserts
 //   bottom: cable gland for the power cable (the board's USB-C is at the bottom,
 //           use a right-angle USB-C plug)
 //
@@ -58,16 +59,21 @@ front_t = 2.0;         // front wall in front of the screen glass
 gasket_t = 1.0;        // TPU ring between glass and front wall
 carrier_t = 2.0;
 foam_t = 1.5;
-lid_t = 4.5;
+lid_t = 7.0;           // thick enough for the M4 mount inserts (5 long + 1 mm, + 1 mm floor)
 
 /* [Screws, gasket, mount] */
-ear_d = 9;             // lid screw ears
-insert_d = 3.6;        // M2.5 heat-set insert
-insert_depth = 5;
-lid_screw_d = 2.7;
+// Heat-set inserts from the owner's 3DZWMAN kit. Its rule for printed holes:
+// hole = D3, hole depth = insert length + 1 mm, wall around it at least W.
+//   M2   D3 2.9  length 3  W 1.3     M3  D3 4.0  length 4  W 1.6
+//   M2.5 D3 3.3  length 4  W 1.6     M4  D3 4.7  length 5  W 2.1
+m3_insert_hole = 4.0;  m3_insert_len = 4;  m3_insert_wall = 1.6;
+m4_insert_hole = 4.7;  m4_insert_len = 5;
+ear_d = 10;            // lid screw ears
+lid_screw_d = 3.4;     // M3 clearance
+lid_head_d = 6.2;      // M3 countersunk head
 ear_angles = [20, 160, 240, 300];
 groove_w = 1.6;  groove_d = 1.2;
-amps = true;  amps_x = 30;  amps_y = 38;   // AMPS pattern, M4
+amps = true;  amps_x = 30;  amps_y = 38;   // AMPS pattern, M4 inserts from the outside
 gland_d = 12.5;        // PG7 cable gland
 vent_d = 5.2;          // M5 pressure vent on the left side; 0 = none
 button_hole_d = 4;     // RST / BOOT access, plug with a rubber cap
@@ -88,11 +94,11 @@ pod_top = gps_y0 + gps_t + clear + wall;                 // outside top of the p
 holes = [[-hole_top_dx / 2, hole_top_y], [hole_top_dx / 2, hole_top_y],
          [-hole_bot_dx / 2, hole_bot_y], [hole_bot_dx / 2, hole_bot_y]];
 
-echo(str("Outside: ", 2 * r_out + 0, " wide (", 2 * (r_in + ear_d / 2 + 2.2), " at the ears) x ",
+echo(str("Outside: ", 2 * r_out + 0, " wide (", 2 * (r_in + m3_insert_hole / 2 + m3_insert_wall + ear_d / 2), " at the ears) x ",
          r_out + pod_top, " tall x ", depth + lid_t, " deep (mm)"));
 
 // ---------- 2D shapes ----------
-function ear_pos(a) = [cos(a), sin(a)] * (r_in + 2.2);
+function ear_pos(a) = [cos(a), sin(a)] * (r_in + m3_insert_hole / 2 + m3_insert_wall);
 // Body seen from the front: round puck plus the GPS pod (no ears).
 module body() {
   offset(r = 2) offset(delta = -2) union() {
@@ -149,7 +155,7 @@ module tub() {
     // screen window, chamfered outward
     translate([0, 0, -0.01]) cylinder(d1 = screen_d + 2 * front_t, d2 = screen_d, h = front_t + 0.02);
     // lid screw inserts in the ears
-    for (a = ear_angles) translate([each ear_pos(a), depth - insert_depth]) cylinder(d = insert_d, h = insert_depth + 0.01);
+    for (a = ear_angles) translate([each ear_pos(a), depth - (m3_insert_len + 1)]) cylinder(d = m3_insert_hole, h = m3_insert_len + 1.01);
     // lid gasket groove
     translate([0, 0, depth - groove_d]) linear_extrude(groove_d + 0.01) groove();
     // cable gland at the bottom, level with the battery
@@ -199,11 +205,10 @@ module lid() {
     }
     for (a = ear_angles) {
       translate([each ear_pos(a), -3]) cylinder(d = lid_screw_d, h = lid_t + 4);
-      translate([each ear_pos(a), lid_t - 1.5]) cylinder(d1 = lid_screw_d, d2 = 5.2, h = 1.51);
+      translate([each ear_pos(a), lid_t - 1.6]) cylinder(d1 = lid_screw_d, d2 = lid_head_d, h = 1.61);
     }
     if (amps) for (sx = [-1, 1], sy = [-1, 1]) translate([sx * amps_x / 2, sy * amps_y / 2]) {
-      translate([0, 0, -3]) cylinder(d = 4.4, h = lid_t + 4);
-      translate([0, 0, -0.01]) cylinder(d = 8.1, h = 3.3, $fn = 6);
+      translate([0, 0, lid_t - (m4_insert_len + 1)]) cylinder(d = m4_insert_hole, h = m4_insert_len + 1.01);
     }
   }
 }
