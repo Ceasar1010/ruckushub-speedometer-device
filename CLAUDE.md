@@ -1,7 +1,7 @@
 # RuckusHub Speedometer device
 
 A hardware GPS speedometer for motorcycles and scooters: Waveshare
-ESP32-S3-Touch-AMOLED-1.43 + Beitian BN-220 GPS + 1000 mAh LiPo, in a 3D-printed case.
+ESP32-S3-Touch-AMOLED-1.43 + Beitian BE-880 GPS (u-blox M10, needs 5 V) + 1000 mAh LiPo, in a 3D-printed case.
 Part of the RuckusHub ecosystem (https://ruckushub.me, repo `Ceasar1010/ruckushub`).
 
 **Read `NOTES.md` first.** It holds every decision so far, the approved interface spec,
@@ -21,6 +21,8 @@ the case plan, the ride/RuckusHub plan and the checklist of measurements still n
 - `case/case.scad`: the case, OpenSCAD, every size a named number at the top. Board sizes
   are **placeholders** until measured; don't present it as ready to print until then.
   Render previews headless with `xvfb-run -a openscad -o out.png -D 'part="exploded"' -D upright=true case.scad`.
+- `docs/specs/`: the makers' drawings, pinouts and spec tables (board and GPS), as
+  photographed from the listings. NOTES.md "Hardware specs" has them typed out.
 - `firmware/`: Arduino code (not started).
 
 ## Rules

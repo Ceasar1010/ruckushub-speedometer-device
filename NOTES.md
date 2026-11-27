@@ -4,7 +4,7 @@ A GPS speedometer for motorcycles and scooters (Ruckus, Grom, minis), built on a
 round AMOLED ESP32-S3 board. Part of the RuckusHub ecosystem: rides recorded on the
 device end up on https://ruckushub.me through the Speedometer phone app.
 
-Status (Nov 2026): parts ordered. Interface designed and approved. Case is a first
+Status (Nov 2026): parts ordered (BE-880 GPS). Board and GPS specs recorded from the listings. Interface designed and approved. Case is a first
 concept with placeholder board sizes. No firmware yet.
 
 ---
@@ -14,24 +14,131 @@ concept with placeholder board sizes. No firmware yet.
 | Part | What | Notes |
 | --- | --- | --- |
 | Board | **Waveshare ESP32-S3-Touch-AMOLED-1.43** | ESP32-S3R8 (WiFi, Bluetooth 5 LE), 16 MB flash, 8 MB PSRAM. 1.43" round AMOLED, 466 × 466, QSPI. Capacitive touch (I2C, with interrupt). QMI8658 6-axis IMU. PCF85063 RTC (SH1.0 RTC battery header). TF (microSD) slot. MX1.25 Li-ion battery header with charging. USB-C. RST and BOOT buttons. UART and I2C SH1.0 4-pin connectors (2 cables included). 2 × 14-pin 1.27 mm headers. |
-| GPS | **Beitian BN-220** | u-blox M8 (M8030). About 22 × 20 × 6 mm. 3.3 V logic. Defaults to 1 Hz at 9600 baud. Chosen over the BN-880: same chip and speed; the BN-880's compass is useless on a bike (steel, magnets). |
+| GPS | **Beitian BE-880** (DIYmalls listing, Nov 2026; replaces the earlier BN-220 plan) | u-blox **M10** (M10050). **28 × 28 × 11 mm**. **Needs 3.6–5.5 V (typical 5 V)**, not 3.3 V. Up to 18 Hz. Full specs and pinout under "Hardware specs" below. Has a compass we don't use. |
 | Battery | **3.7 V 1000 mAh 803040 1S LiPo with protection board**, "Micro JST 1.25" 2-pin plug | About 8 × 30 × 40 mm. The seller's photo shows a 103450 2000 mAh cell; order the 1000 mAh option. Plug in the photo: **left = – (black), right = + (red)**, open side facing you. Check against the + mark on the board before plugging in. |
 
 Earlier option, not used: Waveshare ESP32-S3-Touch-LCD-1.28 (240 × 240 LCD). The
 AMOLED board won: brighter in sun, bigger, a ready UART connector, SD card, more PSRAM.
 
+Earlier GPS plan, replaced: Beitian BN-220 (u-blox M8, 22 × 20 × 6 mm, 3.3 V). The BE-880
+is bigger and needs 5 V, but has the newer M10 chip (faster fix, better speed accuracy).
+
+---
+
+## Hardware specs (from the seller listings, Nov 2026)
+
+Source pictures are saved in `docs/specs/`. These are the makers' drawings, read off phone
+screenshots: **check the key ones with calipers and a multimeter when the parts arrive.**
+
+### Board: Waveshare ESP32-S3-Touch-AMOLED-1.43 (`docs/specs/board-*.png`)
+
+**The board is round**, the size of its round display.
+
+| | Value (from the drawing, mm) |
+| --- | --- |
+| Outside diameter (display module) | **Ø 46.00** |
+| Visible screen area | **Ø 36.75** |
+| Mounting holes | **4 × M2** ("M2.00-H4"), on the back of the PCB |
+| Hole spacing, top pair | 28.50 (the 31.50 line is the outside of the holes or a second pair; confirm) |
+| Hole spacing, bottom pair | 32.50 |
+| Vertical hole positions | 15.25 and 11.60 above centre, 11.50 below centre (as drawn; confirm) |
+| Thickness | 6.20 (glass + display + PCB) + 4.00 (parts and connectors on the back) ≈ **10.2 total**; front lip steps 0.70 and 1.10 |
+
+Display: 1.43" AMOLED, 466 × 466, 16.7 M colours, **350 cd/m² brightness**, contrast
+60000:1, QSPI, driver **SH8601 / CO5300**, touch controller **FT3168** (I2C).
+350 cd/m² is moderate for direct sun: AMOLED contrast helps, but the Black and
+high-contrast themes will read best on a sunny day.
+
+Parts on the board (numbered list in the picture, the part visible): 1 ESP32-S3R8,
+2 16 MB flash, 3 QMI8658 IMU, PCF85063 RTC, 9 charge LED (CHG), 10 USB-C, 11 power LED (PWR),
+12 UART 4-pin connector; also the BAT connector (top left), RTC battery connector,
+I2C 4-pin connector (bottom left), RST and BOOT buttons (right edge), an antenna
+connector near the top right.
+
+**Pin headers (2 × 7 each), as printed in the pinout picture:**
+
+| Left header | | Right header | |
+| --- | --- | --- | --- |
+| GPIO0 | GPIO1 | GPIO45 | 3V3 |
+| GPIO7 | GPIO2 | GPIO46 | TXD |
+| GPIO17 | GPIO3 | GPIO41 | RXD |
+| GPIO18 | GPIO5 | GPIO40 | GND |
+| GND | GPIO6 | GPIO39 | SDA |
+| **5V** | USB_N | GPIO38 | SCL |
+| BAT | USB_P | GPIO18 (as printed; check) | 3V3 |
+
+**Fixed connections on the board:**
+
+| Part | Pins |
+| --- | --- |
+| QMI8658 IMU | SDA GPIO47, SCL GPIO48, INT GPIO8 |
+| PCF85063 RTC | SDA GPIO47, SCL GPIO48 (same I2C bus as the IMU), INT GPIO15 |
+| Micro SD (SPI) | CS GPIO38, MOSI GPIO39, MISO GPIO40, CLK GPIO41 |
+
+Things this tells us:
+- **GPIO38–41 on the right header are the SD card's pins.** Don't use them for anything
+  else; we use the SD card for ride recording.
+- GPIO0 is the BOOT button (backup settings button).
+- Native USB (USB_N / USB_P on the header), so the UART connector is free for the GPS.
+- **A 5V pin is on the left header**, needed for the USB-sense divider and for the GPS
+  (below). Check with a multimeter that it reads about 5 V on USB and about 0 V on
+  battery alone.
+- Free GPIOs that can wake from deep sleep (0–21) for the USB-sense pin: GPIO1, 2, 3,
+  5, 6, 7, 17, 18 (left header).
+- Still unknown: which GPIO numbers the UART connector's TXD/RXD use, the I2C
+  connector's pins, and the display/touch pins (Waveshare wiki or demo code).
+
+### GPS: Beitian BE-880 (`docs/specs/gps-be880-*.png`)
+
+| | |
+| --- | --- |
+| Chip | u-blox **M10050** (M10) |
+| Systems | GPS, BDS, Galileo, QZSS, SBAS |
+| Size | **28 × 28 × 11 mm** (antenna 25 × 25); the connector sits on one edge |
+| Supply | **DC 3.6–5.5 V, typical 5.0 V**, about 50 mA at 5 V |
+| Signal level | TTL (the M10 itself is 3.3 V; check TX with a multimeter before connecting) |
+| Baud rate | 4800–921600; **default 38400** in the spec table, the listing title says 115200. The firmware should try both. |
+| Update rate | 0.25–18 Hz, default 1 Hz |
+| Speed accuracy | **0.05 m/s** (about 0.1 mph) |
+| Position accuracy | 1.5 m CEP (open sky) |
+| Start time | cold 27 s, hot 1 s |
+| Protocols | NMEA (RMC, VTG, GGA, GSA, GSV, GLL) and UBX |
+| Compass | HMC5883L on SDA/SCL (not used: steel and magnets on a bike make it useless) |
+| LEDs | blue TX (data), red PPS (flashes once it has a fix) |
+| Backup | has a backup cell/capacitor (BT1) that keeps satellite data for a fast restart |
+| Connector | 1.25 mm, 6 pin |
+
+**BE-880 pinout (6-pin connector, pin 1 at the PPS/TX LED end):**
+
+| Pin | Name | Connect to |
+| --- | --- | --- |
+| 1 | SDA (compass) | nothing |
+| 2 | GND | board GND |
+| 3 | TX | board **RXD** |
+| 4 | RX | board **TXD** |
+| 5 | VCC (3.6–5.5 V) | board **5V** pin, **not 3V3** |
+| 6 | SCL (compass) | nothing |
+
+**Wiring consequence:** the board's UART connector supplies **3.3 V, which is too low for
+the BE-880**. Take the data wires (TX, RX, GND) to the UART connector, but power VCC from
+the **5V pin** on the left header. A side effect we want: on battery alone the 5V pin
+should drop, so the GPS switches off by itself at key off. The backup cell keeps its
+satellite data, so the next start is a fast hot start (about 1 s).
+
 ---
 
 ## Measurements still needed (when the parts arrive)
 
-- [ ] Waveshare wiki for the ESP32-S3-Touch-AMOLED-1.43: **pin list** (display QSPI,
-      touch I2C + INT, UART connector, I2C connector, SD card, both 2 × 14 headers,
-      and whether a 5 V / VBUS pin is on a header) and the **dimension drawing**.
-- [ ] Board outline W × H, corner shape, thickness (glass to tallest part on the back).
-- [ ] Visible screen diameter and its centre relative to the board edges.
-- [ ] Positions of USB-C, RST, BOOT, SD slot, battery plug, UART plug, mounting holes.
-- [ ] Battery and BN-220 real sizes (calipers).
-- [ ] Photos: both sides of the board, the BN-220, the battery plug next to the board's battery header.
+- [x] Board dimension drawing and pinout pictures (from the listing; see "Hardware specs").
+- [x] GPS: BE-880 drawing, specs and pinout (from the listing).
+- [ ] Waveshare wiki or demo code: display QSPI and touch pins, UART connector TXD/RXD
+      GPIO numbers, I2C connector pins.
+- [ ] Calipers on the board: Ø 46.00, total thickness (~10.2), mounting hole positions,
+      where USB-C, RST, BOOT, PWR, the SD slot and the BAT / UART / I2C plugs sit
+      (angle around the circle and height from the back).
+- [ ] Multimeter: the 5V header pin on USB vs on battery; BE-880 TX voltage when powered at 5 V.
+- [ ] Calipers on the battery and the BE-880 (with its plug and wires attached).
+- [ ] Photos: both sides of the board, the BE-880, the battery plug next to the board's battery header.
 - [ ] Handlebar size (7/8" or 1") if a bar clamp is wanted instead of a RAM ball.
 
 ---
@@ -39,14 +146,18 @@ AMOLED board won: brighter in sun, bigger, a ready UART connector, SD card, more
 ## How it works
 
 ### GPS
-- BN-220 on the board's **UART SH1.0 connector**: GPS TX → board RX, GPS RX → board TX,
-  3.3 V, GND. Solder and heat-shrink the joins (vibration). Go by the module's printed
-  labels, not wire colours.
-- At every boot the firmware sends u-blox commands: **10 Hz** updates, **115200 baud**,
-  and only the NMEA sentences needed (RMC, GGA). The BN-220 most likely forgets
-  settings when unpowered, so they are sent each time (~0.5 s).
-- Speed is GPS Doppler speed: about ±0.1–0.3 mph with a clear sky. No signal in
-  tunnels; first fix 30 s to a few minutes, then seconds.
+- **BE-880**: data on the board's **UART SH1.0 connector** (GPS TX → board RXD, GPS RX →
+  board TXD, GND), but **VCC from the 5V header pin** (it needs 3.6–5.5 V; the connector's
+  3.3 V is too low). Compass SDA/SCL not connected. Solder and heat-shrink the joins
+  (vibration). Go by the pin table, not wire colours.
+- At every boot the firmware finds the GPS's baud rate (38400 per the spec table,
+  115200 per the listing title; try both), then sends u-blox commands: **10 Hz** updates,
+  **115200 baud**, only the NMEA sentences needed (RMC, GGA). Settings may not survive
+  power-off, so they are sent each time (~0.5 s).
+- Speed is GPS Doppler speed: the M10 is rated 0.05 m/s (about 0.1 mph) with a clear sky.
+  No signal in tunnels. Cold start about 27 s; with its backup cell, hot start about 1 s.
+- Elevation comes from the same GGA message (shown smoothed over ~3 s). Slope % is
+  planned for the next version with a pressure sensor (BMP390 / DPS310 on I2C).
 
 ### Display behaviour
 - Arc gauge eases toward each GPS reading every frame (~30 fps).
@@ -154,7 +265,12 @@ Previews: `case/preview-front.png`, `case/preview-back.png`, `case/preview-explo
 - Tub (front window + walls) and a screw-on back lid. Inside, front to back: TPU gasket
   ring, board, foam, battery, foam.
 - **GPS pod on top, antenna facing the sky**, only plastic above it. Never behind the
-  battery or board (the battery foil and the board block GPS).
+  battery or board (the battery foil and the board block GPS). The BE-880 is
+  28 × 28 × 11 mm plus its side connector, bigger than the BN-220 the first concept
+  was drawn for: the pod must grow.
+- **Next case version: round.** The board is a Ø 46 mm disc held by 4 × M2 holes, so a
+  round housing (a puck) fits it better than the square first concept. Use the M2 holes
+  (standoffs from the lid side) instead of clamping the corners.
 - 4 corner pillars: M2.5 heat-set inserts for the lid screws; their ends clamp the board
   against the front gasket.
 - Lid gasket groove (1.5 mm TPU cord or printed TPU). Pressure vent hole (M5, Gore-style).
@@ -169,7 +285,8 @@ Previews: `case/preview-front.png`, `case/preview-back.png`, `case/preview-explo
 - To do once measured: real board size, screen position, USB-C plug room (right-angle
   plug), RST/BOOT access holes, SD access, check the battery clears the pillars
   (the file prints a warning if not).
-- Current placeholder outside size: about 53 × 60 × 28 mm.
+- First concept's outside size: about 53 × 60 × 28 mm (square, placeholders, BN-220 sized;
+  superseded once the round version is drawn).
 
 ---
 
