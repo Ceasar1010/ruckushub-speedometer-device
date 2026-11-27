@@ -1,0 +1,11 @@
+# RuckusHub Speedometer device
+
+A round-screen GPS speedometer for motorcycles and scooters, built on the Waveshare
+ESP32-S3-Touch-AMOLED-1.43 with a Beitian BN-220 GPS. Rides sync to the Speedometer
+phone app and from there to [RuckusHub](https://ruckushub.me).
+
+- **Project notes and decisions:** [NOTES.md](NOTES.md)
+- **Interface design:** open [simulator.html](simulator.html) in a browser
+- **Case (first concept, not ready to print):** [case/case.scad](case/case.scad)
+
+![Case, front](case/preview-front.png)
