@@ -24,7 +24,7 @@
 // -------------------------------------------------------------------------
 
 /* [What to show] */
-part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest]
+part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest, screengasket, lidgasket]
 // fittest = just the front 12 mm of the tub (screen window, board ring, RST/BOOT holes):
 // a quick print to check the board fits before printing the whole case
 show_parts = true;     // see-through stand-ins for board, battery, GPS
@@ -238,6 +238,11 @@ module show() {
   else if (part == "lid") translate([0, 0, lid_t]) rotate([180, 0, 0]) lid();
   else if (part == "fittest") intersection() { tub(); translate([-100, -100, 0]) cube([200, 200, front_t + gasket_t + board_front_t + 3]); }
   else if (part == "carrier") translate([0, 0, carrier_t]) rotate([180, 0, 0]) carrier();
+  // TPU gaskets (print in TPU / flexible filament)
+  else if (part == "screengasket")   // ring between the screen glass and the front wall
+    linear_extrude(gasket_t) difference() { circle(d = board_d - 0.6); circle(d = screen_d + 1.0); }
+  else if (part == "lidgasket")      // sits in the tub's rim groove; a bit taller so the lid squeezes it
+    linear_extrude(groove_d + 0.6) offset(delta = -0.1) groove();
   else {
     g = part == "exploded" ? 1 : 0;
     color("#3b3d42") tub();

@@ -396,7 +396,8 @@ lid, and all three assembled; millimetres). `speedometer-case-fittest.stl` is ju
 front 12 mm of the tub (screen window, board ring, RST/BOOT holes) for a quick fit print. Regenerate them after changing `case.scad`:
 `openscad -o case/stl/speedometer-case-tub.stl -D 'part="tub"' case/case.scad` (same for
 carrier, lid; `-D 'part="assembly"' -D show_parts=false` for the assembled one).
-Every part renders as a clean solid (checked by exporting STLs), but it is **not ready to
+Full parts list: `case/PARTS.md`. TPU gaskets: `speedometer-case-screengasket.stl`,
+`speedometer-case-lidgasket.stl`. Every part renders as a clean solid (checked by exporting STLs), but it is **not ready to
 print** until the board and GPS are measured.
 
 Three printed parts:

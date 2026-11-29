@@ -6,6 +6,6 @@ phone app and from there to [RuckusHub](https://ruckushub.me).
 
 - **Project notes and decisions:** [NOTES.md](NOTES.md)
 - **Interface design:** open [simulator.html](simulator.html) in a browser
-- **Case (round puck, version 2, not ready to print):** [case/case.scad](case/case.scad)
+- **Case (round puck, version 2, not ready to print):** [case/case.scad](case/case.scad) · [parts list](case/PARTS.md)
 
 ![Case, front](case/preview-front.png)
