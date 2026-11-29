@@ -23,7 +23,7 @@
 #include "display_bsp.h"
 #include "aa_fonts.h"
 
-#define FW_VERSION "0.2.0-pre.1"
+#define FW_VERSION "0.3.0-dev"
 
 #define SCREEN_ROTATION 1    // 1 = upright with USB-C at the bottom
 #define TOUCH_DEBUG false    // true = print touch positions in the Serial Monitor

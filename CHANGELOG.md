@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (develop, firmware 0.3.0-dev)
+
+- Nothing yet.
+
 ## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
 
 Branch `release/v0.2.0-pre`, tag `v0.2.0-pre.1`. Build guide:
