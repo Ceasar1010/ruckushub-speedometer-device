@@ -34,7 +34,7 @@ upright = false;       // stand it up as on the bike (preview only)
 board_d = 46.0;        // display module outside diameter (drawing)
 screen_d = 36.75;      // visible screen diameter (drawing)
 board_front_t = 6.2;   // glass + display + PCB (drawing)
-board_back_t = 4.0;    // parts and plugs on the back of the PCB (drawing)
+board_back_t = 5.2;    // measured: 11.34 total, glass to the tallest part on the back, minus the 6.2 above
 // M2 mounting holes, measured from the board centre, seen from the back (drawing; CHECK)
 hole_top_dx = 28.5;    // spacing of the top pair
 hole_top_y = 11.6;     // top pair above centre

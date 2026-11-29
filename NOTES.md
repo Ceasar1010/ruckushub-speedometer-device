@@ -119,10 +119,15 @@ Photos in `docs/photos/board-*.jpg`. These override the listing where they diffe
   bottom hole (photo orientation). Measured from the photo, seen from the back with USB-C
   at the bottom: **RST about 23° above the right side, BOOT about 23° below it.**
 - u.FL antenna socket (for an external WiFi/BT antenna) near RST. Not needed.
-- Still to measure with calipers: overall diameter (glass), total thickness (glass to the
-  top of the tallest plug), and the hole spacing (left-right and top-bottom, centre to
-  centre). In the photo the hole pattern looks wider than the listing's 28.5 mm; estimate
-  only, about 33–35 mm across and 25 mm top to bottom.
+- **Total thickness: 11.34 mm** (caliper), screen glass to the tallest part on the back,
+  about 1.1 mm more than the listing's 6.2 + 4.0. The case now allows 6.2 + 5.2.
+- **Hole spacing, the pair away from USB-C: 31.10 mm** across the outside of the two brass
+  inserts (caliper), so about **28 mm centre to centre**, matching the listing's 28.5 / 31.5.
+  (An earlier estimate from a slanted photo, 33–35 mm, was wrong.)
+- I2C plug close-up: GND at the end next to the mounting hole, then 3V3, SDA, SCL toward
+  the CHG LED. One mounting hole (beside the I2C plug) has orange tape over it; peel it off.
+- Still to measure: the bottom pair (beside USB-C, listing says 32.5), the top-to-bottom
+  hole spacing, and the overall diameter (listing: 46.0).
 
 **Design change this suggests: power through VBUS, not the USB-C plug.** The USB-C opening
 faces straight out at the board's edge, so any plug, even a right-angle one, needs about
@@ -198,7 +203,8 @@ satellite data, so the next start is a fast hot start (about 1 s).
       (angle around the circle and height from the back).
 - [ ] Multimeter: the 5V header pin on USB vs on battery; BE-880 TX voltage when powered at 5 V.
 - [x] Calipers on the battery (42.3 × 30.0) and the BE-880 (28.2 across, 10.6 thick).
-- [ ] Battery thickness; board diameter, total thickness and M2 hole spacing.
+- [x] Board total thickness 11.34; top hole pair 31.10 outside (about 28 centre to centre).
+- [ ] Battery thickness; board diameter; the hole pair beside USB-C; top-to-bottom hole spacing.
 - [ ] Photos: both sides of the board, the BE-880, the battery plug next to the board's battery header.
 - [ ] Handlebar size (7/8" or 1") if a bar clamp is wanted instead of a RAM ball.
 
