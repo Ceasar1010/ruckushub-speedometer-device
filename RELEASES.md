@@ -26,4 +26,6 @@ or type the tag, target the release branch, attach the PDF, tick "Set as a pre-r
 
 ## Releases so far
 
-- **v0.1.0-pre.1** (29 Nov 2026): first pre-release. See `CHANGELOG.md`.
+- **v0.1.0-pre.1** (29 Nov 2026): first pre-release, published:
+  https://github.com/Ceasar1010/ruckushub-speedometer-device/releases/tag/v0.1.0-pre.1
+  See `CHANGELOG.md`.
