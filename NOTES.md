@@ -478,8 +478,11 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   3.3.12 (Waveshare's tested version), installed "GFX Library for Arduino" and "U8g2".
   The gauge from the simulator shows on the real screen with live GPS: fix, 12 satellites,
   elevation. (Upload hiccup: "COM9 busy" = the Serial Monitor holding the port; close it
-  before uploading.) Still to confirm: frames per second, GPS updates per second (10 Hz
-  command), which screen chip, and whether the picture's rotation is right.
+  before uploading.) Results: **GPS 10 updates/s** (the 10 Hz command works), **16–17 frames/s**
+  (to improve: redraw only what changes). The board's USB-C is on the screen's left in
+  its natural orientation, so **SCREEN_ROTATION 1** makes it upright with USB-C at the
+  bottom, as in the case. Trip max now needs a speed held for 0.5 s (GPS jitter of 2–3 mph
+  while still had set it to 3).
 
 ## Firmware plan (`firmware/`, not started)
 

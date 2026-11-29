@@ -18,9 +18,9 @@
 #include <U8g2lib.h>
 #include "display_bsp.h"
 
-// If the picture is turned the wrong way on your board, change this: 0, 1, 2 or 3
-// (each step turns it a quarter turn).
-#define SCREEN_ROTATION 0
+// 1 = upright with USB-C at the bottom (as in the case). If it's upside down on your
+// board, use 3. Each step of 1 turns the picture a quarter turn.
+#define SCREEN_ROTATION 1
 
 #define GPS_RX_PIN 44     // UART plug RXD  <- GPS T
 #define GPS_TX_PIN 43     // UART plug TXD  -> GPS R
@@ -65,6 +65,8 @@ unsigned long rmcCount = 0;
 float shownMph = 0;      // eases toward gpsMph every frame (the arc)
 int numberMph = 0;       // updated 4 times a second (the big number)
 float tripMaxMph = 0;
+float recentMph[5] = {0, 0, 0, 0, 0};  // last half second of GPS speeds (10 a second)
+int recentIdx = 0;
 float altSmoothM = NAN;  // about 3 s smoothing
 int altShownFt = 0;
 float batteryV = 0;
@@ -142,6 +144,8 @@ void handleSentence(const String &line) {
       lastFixMs = millis();
       float mph = f[7].toFloat() * 1.15078;
       gpsMph = mph < 1.0 ? 0 : mph;  // GPS wobbles below 1 mph when standing still
+      recentMph[recentIdx] = gpsMph;
+      recentIdx = (recentIdx + 1) % 5;
     } else {
       gpsMph = 0;
     }
@@ -376,7 +380,13 @@ void loop() {
     if (now - lastNumber >= 250) {           // big number: 4 times a second
       lastNumber = now;
       numberMph = shownMph < 1 ? 0 : (int)roundf(shownMph);
-      if (haveFix) tripMaxMph = max(tripMaxMph, gpsMph);
+      if (haveFix) {
+        // Trip max only counts a speed held for the last half second, so a brief
+        // GPS jump while standing still can't set it.
+        float held = recentMph[0];
+        for (int i = 1; i < 5; i++) held = min(held, recentMph[i]);
+        tripMaxMph = max(tripMaxMph, held);
+      }
       if (!isnan(altSmoothM)) altShownFt = (int)(roundf(altSmoothM * 3.28084f / 10) * 10);
     }
     if (now - lastBattery >= 2000) {
