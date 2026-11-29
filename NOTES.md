@@ -334,7 +334,8 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
   - **Auto**: Black by day, Night after sunset (from GPS time and position)
   - The arc always sits on a dark band, so green / amber / red read on every colour.
 - Power-off overlay: "Power off / Shutting down in 3 / Restore power to cancel".
-- Boot screen: "GPS" in green, "Speedometer" under it.
+- Boot screen: "RuckusHub" in RuckusHub orange (#ff6a13), "GPS" in green under it, then
+  "Speedometer".
 
 ### Settings screen
 - Open: **press and hold the screen 2 s while stopped** (< 3 mph). A white ring fills.

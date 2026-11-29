@@ -323,7 +323,7 @@ function drawSettings(){
   if(!pr.down&&left<4)text('Closing in '+Math.ceil(left),C,S-34,22,TH().tickMin,500);
 }
 function drawSaving(){text(st.offMsg,C,C-4,42,TH().num);text('Saving trip',C,C+34,28,TH().label,600)}
-function drawBoot(){text('GPS',C,C-6,64,TH().ok);text('Speedometer',C,C+34,30,TH().label,600)}
+function drawBoot(){text('RuckusHub',C,C-52,34,'#ff6a13',700);text('GPS',C,C+12,64,TH().ok);text('Speedometer',C,C+52,30,TH().label,600)}
 
 // ---------- simulation loop ----------
 let last=performance.now(),acc=0;

@@ -761,8 +761,9 @@ void setup() {
 
   buildBackgrounds();
   memcpy(gfx->getFramebuffer(), bgPlain, FRAME_BYTES);
-  centerText("GPS", C, C - 6, u8g2_font_logisoso42_tr, col.ok);
-  centerText("Speedometer", C, C + 34, u8g2_font_helvB24_tr, col.label);
+  centerText("RuckusHub", C, C - 52, u8g2_font_helvB24_tr, C565(0xff6a13));
+  centerText("GPS", C, C + 8, u8g2_font_logisoso42_tr, col.ok);
+  centerText("Speedometer", C, C + 48, u8g2_font_helvB24_tr, col.label);
   pushFrame();
 
   Wire.begin(TOUCH_SDA, TOUCH_SCL, 400000);
