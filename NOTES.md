@@ -327,11 +327,8 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
   - **Black** (default; best in sun, least power: AMOLED black pixels are off)
   - **Red, Orange, Gold, Green, Blue, Purple, Teal**: deep in the middle behind the
     number, full colour at the rim; white number, light tinted labels
-  - **White**: light background with a black number, dark labels and a deeper
-    green / orange / red arc; pop-ups switch to light versions. Uses the most power.
-  - (Yellow and Hi-Viz were dropped on 29 Nov 2026: they looked bad on the real screen.
-    Gold and Teal took their places.)
-  - **Ruckus**: charcoal with an orange rim ring and orange unit label
+  - (Dropped on 29 Nov 2026 because they looked bad on the real screen: Yellow and Hi-Viz,
+    replaced by Gold and Teal; then White and Ruckus, removed.)
   - **Night**: everything in dim red
   - **Auto**: Black by day, Night after sunset (from GPS time and position)
   - The arc always sits on a dark band, so green / amber / red read on every colour.

@@ -66,14 +66,12 @@ const Theme THEMES[] = {
   {"Green",  0x032614, 0x0f9d48, -1, 0xffffff, 0xbff0d2, 0xbff0d2, 0xffffff, 0xffffff, 0xbff0d2, 0x2fe07a, 0xffb020, 0x2fe07a, 0xffb020, 0xff3b30, -1, -1, false},
   {"Blue",   0x03133d, 0x1760e6, -1, 0xffffff, 0xc4d6ff, 0xc4d6ff, 0xffffff, 0xffffff, 0xc4d6ff, 0x2fe07a, 0xffb020, 0x2fe07a, 0xffb020, 0xff3b30, -1, -1, false},
   {"Purple", 0x1f0838, 0x7a2fd0, -1, 0xffffff, 0xe0ccff, 0xe0ccff, 0xffffff, 0xffffff, 0xe0ccff, 0x2fe07a, 0xffb020, 0x2fe07a, 0xffb020, 0xff3b30, -1, -1, false},
-  {"White",  0xffffff, 0xe2e4e8, -2, 0x1d1f22, 0x6b6e74, 0x3b3d42, 0x1d1f22, 0x111214, 0x8a8d93, 0x00873c, 0xa85400, 0x00a14a, 0xe07000, 0xd0001c, -1, -1, true},
   {"Teal",   0x02292a, 0x0e9f9b, -1, 0xffffff, 0xb5f2ee, 0xb5f2ee, 0xffffff, 0xffffff, 0xb5f2ee, 0x2fe07a, 0xffb020, 0x2fe07a, 0xffb020, 0xff3b30, -1, -1, false},
-  {"Ruckus", 0x28282c, 0x0a0a0b, 0x2c2c31, 0xd8d8d8, 0x6b6e74, 0xa3a3a8, 0xc9cbd0, 0xffffff, 0x4a4d53, 0x2fe07a, 0xffb020, 0x2fe07a, 0xffb020, 0xff3b30, 0xff6a13, 0xff6a13, false},
   {"Night",  0x000000, 0x000000, 0x1c0907, 0xa3372f, 0x4a1714, 0x8a2e27, 0xa3372f, 0xff4a3d, 0x4a1714, 0xc0392b, 0xe0533f, 0x7d241d, 0xb8352a, 0xff3b30, -1, -1, false},
 };
 const int THEME_COUNT = sizeof(THEMES) / sizeof(THEMES[0]);  // 11
 const int THEME_AUTO = THEME_COUNT;                           // the 12th choice
-const int THEME_NIGHT = 10;
+const int THEME_NIGHT = 8;
 
 // Resolved colours for the current theme
 struct Cols {
@@ -559,7 +557,6 @@ void handleTouch(unsigned long now) {
   } else if (down && pressed) {                             // finger moving
     lastX = x; lastTouchMs = now;
     if (abs(x - startX) > 20 || abs(y - startY) > 20) holdKind = 0;
-    if (settingsOpen && !used) dragX = x - startX;
     if (holdKind == 1 && riding) { holdKind = 0; toast("Stop to open settings"); }
     if (holdKind == 1 && now - pressMs >= 2000) {
       settingsOpen = true; page = 0; viewX = 0; dragX = 0; holdKind = 0; used = true;
@@ -574,13 +571,9 @@ void handleTouch(unsigned long now) {
       int dx = lastX - startX;
       // Swipe pages; they wrap around (Units <-> Power). When wrapping, start the
       // slide from just beyond the end so it still moves the way the finger did.
-      if (dx < -60) {
-        if (page < PAGES - 1) page++;
-        else { page = 0; viewX = -S - dx; }
-      } else if (dx > 60) {
-        if (page > 0) page--;
-        else { page = PAGES - 1; viewX = PAGES * (float)S - dx; }
-      }
+      // Pages change instantly (a sliding page tears on this screen). They wrap around.
+      if (dx < -60) page = (page + 1) % PAGES;
+      else if (dx > 60) page = (page + PAGES - 1) % PAGES;
       else if (abs(dx) < 12 && now - pressMs < 500) pageTap(page);
     }
     dragX = 0;
@@ -873,8 +866,7 @@ void loop() {
 
   // Settings screen: slide between pages, close after 10 s untouched or when moving
   if (settingsOpen) {
-    float target = page * (float)S - dragX;
-    viewX += (target - viewX) * (pressed ? 1.0f : min(1.0f, dt * 14));
+    viewX = page * (float)S;
     bool idle = !pressed && (long)(now - lastTouchMs) > 10000;
     if (idle || riding) {
       Serial.println(idle ? "Settings closed: 10 s without a touch" : "Settings closed: riding");
@@ -895,6 +887,9 @@ void loop() {
                   frames * 1000.0f / (now - lastReport), haveFix ? "yes" : "no", satellites, gpsMph,
                   batteryV, batteryPercent(batteryV), touchFinger, touchErrors, touchReads);
     touchReads = touchFinger = touchErrors = 0;
+    int pf; float pms; int temiss;
+    display_stats(&pf, &pms, &temiss);
+    Serial.printf("screen: %.1f ms to send a picture, sync signal missed %d of %d times\n", pms, temiss, pf);
     frames = 0;
     lastReport = now;
   }

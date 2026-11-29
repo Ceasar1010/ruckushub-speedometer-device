@@ -122,11 +122,23 @@ uint8_t display_init(void)
 }
 
 // Wait for the start of the screen's quiet moment (TE going high), at most about 20 ms.
+static int stat_frames = 0, stat_te_missed = 0;
+static int64_t stat_us = 0;
+
 static void wait_for_te(void)
 {
   int64_t give_up = esp_timer_get_time() + 20000;
   while (gpio_get_level(PIN_LCD_TE) == 1 && esp_timer_get_time() < give_up) {}
   while (gpio_get_level(PIN_LCD_TE) == 0 && esp_timer_get_time() < give_up) {}
+  if (esp_timer_get_time() >= give_up) stat_te_missed++;
+}
+
+void display_stats(int *frames, float *avg_ms, int *te_missed)
+{
+  *frames = stat_frames;
+  *avg_ms = stat_frames ? (float)stat_us / stat_frames / 1000.0f : 0;
+  *te_missed = stat_te_missed;
+  stat_frames = 0; stat_us = 0; stat_te_missed = 0;
 }
 
 void display_push(const uint16_t *frame)
@@ -134,6 +146,7 @@ void display_push(const uint16_t *frame)
   if (!panel || !strip[0] || !strip[1] || !frame) return;
   int b = 0;
   wait_for_te();
+  int64_t t0 = esp_timer_get_time();
   bool in_flight = false;
   for (int y = 0; y < DISPLAY_H; y += STRIP_ROWS) {
     int rows = (DISPLAY_H - y < STRIP_ROWS) ? (DISPLAY_H - y) : STRIP_ROWS;
@@ -150,6 +163,8 @@ void display_push(const uint16_t *frame)
     b ^= 1;
   }
   if (in_flight) xSemaphoreTake(trans_done, pdMS_TO_TICKS(200));
+  stat_us += esp_timer_get_time() - t0;
+  stat_frames++;
 }
 
 void display_brightness(uint8_t level)

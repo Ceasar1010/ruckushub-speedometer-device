@@ -28,6 +28,10 @@ void display_brightness(uint8_t level);
 // Screen off and into its low-power sleep (before the ESP32 goes to deep sleep).
 void display_sleep(void);
 
+// Timing since the last call (for the Serial Monitor): pictures sent, average send time
+// in ms, and how many times the screen's sync signal (TE) didn't arrive in time.
+void display_stats(int *frames, float *avg_ms, int *te_missed);
+
 #ifdef __cplusplus
 }
 #endif

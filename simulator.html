@@ -117,9 +117,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           <button aria-pressed="false" data-skin="green">Green</button>
           <button aria-pressed="false" data-skin="blue">Blue</button>
           <button aria-pressed="false" data-skin="purple">Purple</button>
-          <button aria-pressed="false" data-skin="white">White</button>
           <button aria-pressed="false" data-skin="teal">Teal</button>
-          <button aria-pressed="false" data-skin="ruckus">Ruckus</button>
           <button aria-pressed="false" data-skin="night">Night</button>
           <button aria-pressed="false" data-skin="auto">Auto</button>
         </div>
@@ -140,7 +138,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div><h2>Power</h2><p>USB charges the battery; unplugged, it keeps running. Settings, Power page: hold Off for 2 s to save the trip and turn off. Press BOOT or plug in USB to turn on. At 10 % it warns; when the battery is empty it saves and turns off by itself.</p></div>
     <div><h2>Settings</h2><p>Hold the screen 2 s while stopped. Swipe between Units, Gauge top speed, Trip max and Brightness. It closes after 10 s untouched, or as soon as you move.</p></div>
     <div><h2>Elevation</h2><p>From the GPS. Its height reading wobbles by several metres, so the screen shows a 3 s smoothed value, rounded to 10 ft (or 3 m). The simulated ride rolls over hills as you go.</p></div>
-    <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off. White uses the most.</p></div>
+    <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off.</p></div>
     <div><h2>Porting</h2><p>The drawing uses only arcs, lines and text, so it maps directly onto Arduino_GFX or LVGL calls on the real board.</p></div>
   </div>
 </div>
@@ -168,12 +166,10 @@ const THEMES={
   green:colour('Green','#032614','#0f9d48','#bff0d2'),
   blue:colour('Blue','#03133d','#1760e6','#c4d6ff'),
   purple:colour('Purple','#1f0838','#7a2fd0','#e0ccff'),
-  white:{...BASE,...LIGHT,name:'White',bg0:'#ffffff',bg1:'#e2e4e8'},
   teal:colour('Teal','#02292a','#0e9f9b','#b5f2ee'),
-  ruckus:{...BASE,name:'Ruckus',bg0:'#28282c',bg1:'#0a0a0b',track:'#2c2c31',label:'#a3a3a8',ring:'#ff6a13',unit:'#ff6a13'},
   night:{...BASE,name:'Night',track:'#1c0907',tickMaj:'#a3372f',tickMin:'#4a1714',label:'#8a2e27',sub:'#a3372f',num:'#ff4a3d',dim:'#4a1714',edge:'#3a1210',ok:'#c0392b',warn:'#e0533f',zones:['#7d241d','#b8352a','#ff3b30']},
 };
-const SKINS=['black','red','orange','gold','green','blue','purple','white','teal','ruckus','night','auto'];
+const SKINS=['black','red','orange','gold','green','blue','purple','teal','night','auto'];
 const veil=a=>TH().light?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';
 const skinKey=()=>st.theme==='auto'?(st.night?'night':'black'):st.theme;
 const TH=()=>THEMES[skinKey()];
@@ -284,14 +280,13 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{
   if(!pr.down)return;const p=pt(e);pr.dx=p.x-pr.x0;
   if(Math.hypot(pr.dx,p.y-pr.y0)>20)pr.hold=null;
-  if(ui.open&&!pr.used)ui.drag=pr.dx;
 });
 function release(){
   if(!pr.down)return;pr.down=false;ui.lastTouch=st.t;
   if(ui.open&&!pr.used){
     const dx=pr.dx;ui.drag=0;
-    if(dx<-60){if(ui.page<PAGES.length-1)ui.page++;else{ui.page=0;ui.view=-S-dx}}
-    else if(dx>60){if(ui.page>0)ui.page--;else{ui.page=PAGES.length-1;ui.view=PAGES.length*S-dx}}
+    if(dx<-60)ui.page=(ui.page+1)%PAGES.length;
+    else if(dx>60)ui.page=(ui.page+PAGES.length-1)%PAGES.length;
     else if(Math.abs(dx)<12&&st.t-pr.t0<.5&&PAGES[ui.page].tap)PAGES[ui.page].tap();
   }
   pr.hold=null;ui.drag=0;
@@ -352,7 +347,7 @@ function frame(now){
   if(!st.usb&&st.power==='on'&&st.batt<=3)powerOff('Battery empty');
   $('battOut').textContent=(st.usb?'Charging ':'Battery ')+Math.round(st.batt)+' %';
   if(ui.open&&((!pr.down&&st.t-ui.lastTouch>10)||st.shown>=3||st.power!=='on')){ui.open=false;ui.drag=0}
-  ui.view+=(ui.page*S-ui.drag-ui.view)*(pr.down?1:Math.min(1,dt*14));
+  ui.view=ui.page*S;
   // power states
   if(st.power==='countdown'&&st.t>=st.offAt){st.power='saving';st.offAt=st.t+.8}
   else if(st.power==='saving'&&st.t>=st.offAt)st.power='sleep';
