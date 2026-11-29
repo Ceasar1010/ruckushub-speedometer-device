@@ -1,0 +1,70 @@
+# Builds the firmware on GitHub's computers and publishes the USB update page
+# (https://ceasar1010.github.io/ruckushub-speedometer-device/) with Stable, Beta and Dev.
+# Runs when develop changes, when a release is published, or by hand (Actions tab →
+# "Firmware and update page" → Run workflow).
+name: Firmware and update page
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "firmware/speedometer/**"
+      - "updater/**"
+      - ".github/**"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # attach firmware to releases, push the gh-pages branch
+
+concurrency:
+  group: update-page
+  cancel-in-progress: false
+
+env:
+  CORE_VERSION: "3.3.12"   # 4.0.0 breaks Waveshare's screen code
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0        # tags, for building releases
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache ESP32 board package
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15/packages
+            ~/.arduino15/staging
+          key: esp32-${{ env.CORE_VERSION }}
+
+      - name: Install board package and library
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@$CORE_VERSION
+          arduino-cli lib update-index
+          arduino-cli lib install "GFX Library for Arduino"
+          arduino-cli lib list
+
+      - name: Build firmware and page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/build-site.sh . "$RUNNER_TEMP/site"
+
+      - name: Publish to the gh-pages branch
+        run: |
+          cd "$RUNNER_TEMP/site"
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Update page for develop ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
