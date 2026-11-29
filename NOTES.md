@@ -556,10 +556,16 @@ scheme (e.g. "16M Flash (3MB APP/9.9MB FATFS)"); check the firmware (fonts are l
 1. **GitHub builds the `.bin` (GitHub Actions, arduino-cli, ESP32 core 3.3.12):** every push
    to `develop` replaces a rolling "Dev build" pre-release; every published release gets its
    `.bin` (plus SHA-256) attached automatically.
-2. **Phone web page (fallback, no internet needed):** Update page in settings (stopped only)
+2. **USB update web page (chosen 29 Nov 2026, option B; not a Windows .exe):** a page on
+   GitHub Pages using Espressif's ESP Web Tools (Web Serial, Chrome/Edge on Windows, Mac,
+   Linux, ChromeOS; not Firefox/Safari). Plug in by USB-C, pick Stable / Beta / Dev, click
+   Update, choose the port. Normal updates write only the app (settings in NVS kept); first
+   install or a partition change is a full install (erases settings, page says so). If not
+   found: hold BOOT while plugging in. Also the easy way to do the first OTA-capable install.
+3. **Phone web page (fallback, no internet needed):** Update page in settings (stopped only)
    → device starts its own Wi-Fi hotspot, shows name/password → phone opens the page →
-   upload a `.bin`, progress ring on screen. Same page stores home Wi-Fi for step 3.
-3. **GitHub check with an Update channel setting:**
+   upload a `.bin`, progress ring on screen. Same page stores home Wi-Fi for step 4.
+4. **GitHub check with an Update channel setting:**
    - **Stable**: latest official release (`main`).
    - **Beta**: pre-releases (`release/*`).
    - **Dev**: the rolling `develop` build.
