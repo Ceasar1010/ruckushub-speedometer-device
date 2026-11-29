@@ -45,7 +45,7 @@ ol li{margin-bottom:9px}
 
 <div class="band">
   <h1>Speedometer wiring</h1>
-  <p class="sub">How the board, GPS, battery and bike power connect. The board is drawn from the back, the same way as Waveshare's pinout picture.</p>
+  <p class="sub">How the board, GPS and battery connect. Power comes only through the board's USB-C port, so nothing is wired to the bike. The board is drawn from the back, the same way as Waveshare's pinout picture.</p>
 
   <div class="scroll" role="img" aria-label="Wiring diagram">
   <svg viewBox="0 0 1060 730" xmlns="http://www.w3.org/2000/svg">
@@ -80,7 +80,7 @@ ol li{margin-bottom:9px}
 
     <!-- Left header -->
     <rect class="box" x="230" y="300" width="100" height="120" rx="6"/>
-    <text x="280" y="294" class="s" text-anchor="middle">header (BAT/VBUS side)</text>
+    <text x="288" y="294" class="s" text-anchor="middle">BAT/VBUS header</text>
     <text x="244" y="336" class="p">VBUS (5V)</text>
     <text x="244" y="366" class="p">GPIO ?</text>
     <text x="244" y="396" class="p">GND</text>
@@ -110,12 +110,12 @@ ol li{margin-bottom:9px}
     <rect class="box" x="478" y="492" width="84" height="32" rx="6"/>
     <text x="520" y="514" class="p" text-anchor="middle">USB-C</text>
     <path class="w" style="stroke:var(--v5)" d="M520 524 V636"/>
-    <text x="508" y="596" class="p" text-anchor="end" style="fill:var(--v5)">USB-C cable, right-angle plug</text>
-    <text x="508" y="616" class="s" text-anchor="end">out through the PG7 gland</text>
+    <text x="508" y="596" class="p" text-anchor="end" style="fill:var(--v5)">normal USB-C cable</text>
+    <text x="508" y="616" class="s" text-anchor="end">through the opening in the case bottom</text>
 
     <!-- UART plug -->
     <rect class="box" x="640" y="520" width="120" height="122" rx="6"/>
-    <text x="700" y="512" class="s" text-anchor="middle">UART plug, order as on the board</text>
+    <text x="700" y="512" class="s" text-anchor="middle">UART plug</text>
     <text x="654" y="556" class="p">GND</text>
     <text x="654" y="581" class="p" style="fill:var(--mute)">3V3 · not used</text>
     <text x="654" y="606" class="p">TXD</text>
@@ -144,24 +144,15 @@ ol li{margin-bottom:9px}
     <circle class="dot" cx="760" cy="600" r="6" style="fill:var(--rx)"/>
     <circle class="dot" cx="760" cy="625" r="6" style="fill:var(--tx)"/>
 
-    <!-- Bike power -->
-    <rect class="box" x="40" y="640" width="250" height="70" rx="8"/>
-    <text x="56" y="668" class="t">Bike 12 V</text>
-    <text x="56" y="692" class="s">on only with the ignition key</text>
-    <path class="w" style="stroke:var(--v12)" d="M290 658 H350 M378 658 H430"/>
-    <rect x="350" y="649" width="28" height="18" rx="4" style="fill:var(--panel);stroke:var(--v12);stroke-width:2"/>
-    <text x="364" y="640" class="p" text-anchor="middle" style="fill:var(--v12)">2 A fuse</text>
-    <path class="w" style="stroke:var(--gnd)" d="M290 692 H430"/>
-    <text x="300" y="686" class="s">ground</text>
-    <rect class="box" x="430" y="636" width="200" height="74" rx="8"/>
-    <text x="530" y="664" class="t" text-anchor="middle">12 V → 5 V USB-C</text>
-    <text x="530" y="688" class="s" text-anchor="middle">waterproof converter</text>
+    <!-- USB-C power source -->
+    <rect class="box" x="400" y="636" width="240" height="74" rx="8"/>
+    <text x="520" y="664" class="t" text-anchor="middle">Any 5 V USB source</text>
+    <text x="520" y="688" class="s" text-anchor="middle">bike USB socket, charger or power bank</text>
   </svg>
   </div>
   <p class="hint">On a phone, slide the diagram sideways. Pin order on the board's plugs: go by the labels printed on the board.</p>
   <ul class="legend">
-    <li><i style="background:var(--v12)"></i>Bike 12 V</li>
-    <li><i style="background:var(--v5)"></i>5 V / battery +</li>
+        <li><i style="background:var(--v5)"></i>5 V / battery +</li>
     <li><i style="background:var(--gnd)"></i>Ground</li>
     <li><i style="background:var(--tx)"></i>GPS TX → board RXD</li>
     <li><i style="background:var(--rx)"></i>Board TXD → GPS RX</li>
@@ -174,9 +165,7 @@ ol li{margin-bottom:9px}
       <table class="stack">
         <thead><tr><th>From</th><th>To</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td data-l="From"><span class="sw" style="background:var(--v12)"></span><b>Bike 12 V (switched)</b></td><td data-l="To">Converter input +, through a 2 A fuse</td><td data-l="Notes">A circuit that is off with the key</td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Bike ground</b></td><td data-l="To">Converter input −</td><td data-l="Notes"></td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Converter USB-C</b></td><td data-l="To">Board USB-C</td><td data-l="Notes">Right-angle plug, through the gland</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>USB-C cable</b></td><td data-l="To">Board USB-C</td><td data-l="Notes">From the bike's USB socket, a charger or a power bank</td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Battery red +</b></td><td data-l="To">BAT plug +</td><td data-l="Notes">Check polarity first</td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Battery black −</b></td><td data-l="To">BAT plug −</td><td data-l="Notes"></td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>GPS pin 5 VCC</b></td><td data-l="To">Header VBUS</td><td data-l="Notes">Not 3V3: the GPS needs 3.6–5.5 V</td></tr>
@@ -199,7 +188,7 @@ ol li{margin-bottom:9px}
         <li><b>UART plug pin order</b> (from the board): GND, 3V3, TXD, RXD from the latch end. Still go by the printed labels, not wire colours.</li>
         <li><b>GPIO ? for USB sense:</b> we pick the exact pin when writing the code; any of the listed ones works.</li>
         <li><b>Joins:</b> solder and heat-shrink them. Twisted wires shake loose on a bike. On the GPS, solder straight to the pads marked V, G, T, R next to its plug.</li>
-        <li><b>Converter:</b> wire it to a circuit that switches off with the key, so the speedometer goes to sleep when you park.</li>
+        <li><b>USB source:</b> a bike USB socket that switches off with the key makes the speedometer sleep when you park. A power bank or always-on socket keeps it awake until you unplug it.</li>
       </ol>
     </div>
   </div>

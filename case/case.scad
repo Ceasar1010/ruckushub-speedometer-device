@@ -14,8 +14,8 @@
 //   top:    GPS pod for the BE-880, antenna facing up (+Y), only plastic above it
 //   back:   lid on 4 x M3 screws into M3 heat-set inserts in the ears, gasket groove,
 //           AMPS mount pattern into 4 x M4 heat-set inserts
-//   bottom: cable gland for the power cable (the board's USB-C is at the bottom,
-//           use a right-angle USB-C plug)
+//   bottom: opening for a standard USB-C cable, plugged straight into the board's port
+//           (USB-C is the only power input; nothing is wired to the bike)
 //
 // Axes: X = width, Y = height (+Y up toward the sky when mounted),
 //       Z = depth (front face at Z=0, back toward the bars). Units: mm.
@@ -76,7 +76,9 @@ lid_head_d = 6.2;      // M3 countersunk head
 ear_angles = [20, 160, 240, 300];
 groove_w = 1.6;  groove_d = 1.2;
 amps = true;  amps_x = 30;  amps_y = 38;   // AMPS pattern, M4 inserts from the outside
-gland_d = 12.5;        // PG7 cable gland
+usb_open_w = 13.0;     // USB-C opening: fits a typical plug's moulded body (CHECK with your cable)
+usb_open_h = 7.5;
+usb_z_above_pcb = 1.6; // port centre above the back of the PCB (connector shell about 3.2 tall; CHECK)
 vent_d = 5.2;          // M5 pressure vent on the left side; 0 = none
 button_hole_d = 4;     // RST / BOOT access, plug with a rubber cap
 
@@ -160,9 +162,10 @@ module tub() {
     for (a = ear_angles) translate([each ear_pos(a), depth - (m3_insert_len + 1)]) cylinder(d = m3_insert_hole, h = m3_insert_len + 1.01);
     // lid gasket groove
     translate([0, 0, depth - groove_d]) linear_extrude(groove_d + 0.01) groove();
-    // cable gland at the bottom, level with the battery
-    translate([0, -r_in - wall - 1, carrier_z + carrier_t + foam_t + batt_t / 2])
-      rotate([-90, 0, 0]) cylinder(d = gland_d, h = wall + 2);
+    // USB-C opening at the bottom: a slot from outside to the board's edge, at the port's height,
+    // so a normal USB-C cable plugs straight in
+    translate([-usb_open_w / 2, -r_out - 1, pcb_back_z + usb_z_above_pcb - usb_open_h / 2])
+      cube([usb_open_w, r_out + 1 - board_d / 2 + 0.5, usb_open_h]);
     // pressure vent on the left side (seen from the back)
     if (vent_d > 0) translate([-r_in - wall - 1, 0, carrier_z + carrier_t + foam_t + batt_t / 2])
       rotate([0, 90, 0]) cylinder(d = vent_d, h = wall + 2);
@@ -185,7 +188,7 @@ module carrier() {
       translate([h[0], h[1], -10]) cylinder(d = 2.3, h = 20);
       translate([h[0], h[1], carrier_t - 1.2]) cylinder(d = 4.2, h = 2);
     }
-    // notch for the right-angle USB-C plug and the power cable
+    // room around the USB-C port
     at_angle(usb_angle, r_in - 6) translate([0, 0, -1]) cube([16, 14, 10], center = true);
     // notch at the top for the GPS wires
     translate([0, r_in - 3, -1]) cube([12, 8, 10], center = true);

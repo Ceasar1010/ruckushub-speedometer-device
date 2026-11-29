@@ -129,9 +129,10 @@ Photos in `docs/photos/board-*.jpg`. These override the listing where they diffe
 - Still to measure: the bottom pair (beside USB-C, listing says 32.5), the top-to-bottom
   hole spacing, and the overall diameter (listing: 46.0).
 
-**Design change this suggests: power through VBUS, not the USB-C plug.** The USB-C opening
+**Considered and dropped (29 Nov 2026): powering through the VBUS header pin.** The USB-C opening
 faces straight out at the board's edge, so any plug, even a right-angle one, needs about
 12–15 mm of room past the board edge. Instead:
+The owner chose **USB-C only** for this version (see "Power and auto-off"). For the record:
 - Feed the converter's 5 V into the header's **VBUS** and **GND** pins (soldered to a
   1.27 mm pin strip). VBUS is the board's USB 5 V line, so this works like plugging in
   USB (charges the battery, powers the board), and the same pin feeds the GPS and the
@@ -239,8 +240,14 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
 - Trip max shown at the bottom and as a white tick on the arc. Resets at the start of each ride.
 
 ### Power and auto-off
-- Runs from the bike's **ignition-switched** 12 V through a good **waterproof
-  12 V → USB-C converter**; the battery charges while riding.
+- **Decision (29 Nov 2026): USB-C is the only power input, and nothing is wired to the
+  bike**, so the speedometer moves between bikes. Plug a normal USB-C cable into the
+  board's own port, through an opening in the case bottom, from any 5 V source: the
+  bike's USB socket (often switched by the key), a USB charger, or a power bank. The
+  battery charges while it's plugged in.
+- Open question: when USB power goes away, shut down (as below) or keep running on the
+  battery? Owner to decide; a "hold BOOT to stay on" option is possible either way.
+- The USB-sense divider reads the header's **VBUS** pin (the USB 5 V line).
 - USB sense: voltage divider from the board's 5 V / VBUS pin to a GPIO **between 0 and 21**
   (only those can wake the ESP32-S3 from deep sleep):
 
@@ -251,8 +258,9 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
                      │
                     GND
   ```
-- Key off: 3 s countdown (a shorter dip, like engine crank, is ignored), save the ride,
-  GPS to backup/off, screen off, **deep sleep**. Key on: wake in about 1 s.
+- USB power off (key off with a switched socket, or cable unplugged): 3 s countdown (a
+  shorter dip, like engine crank, is ignored), save the ride, GPS off, screen off,
+  **deep sleep**. USB power back: wake in about 1 s.
 - Planned for Bluetooth sync: stay awake about 2 minutes after key off so the phone can
   pick up the ride, then sleep.
 - Deep sleep still draws a little (no hardware power switch on this board), about 1 mA or
@@ -358,7 +366,7 @@ print** until the board and GPS are measured.
 Three printed parts:
 1. **Tub**: round front with the screen window (Ø 36.75 + an outward chamfer), a ring that
    centres the Ø 46 board, the GPS pod on top, 4 lid-screw ears at the back (45° undersides,
-   no support needed), cable gland, vent, RST and BOOT access holes.
+   no support needed), USB-C opening, vent, RST and BOOT access holes.
 2. **Carrier plate**: a disc behind the board. The board screws to it through its own
    **4 × M2 holes** (short posts reach past the 4 mm of parts on the board's back). Notches
    for the right-angle USB-C plug (bottom), the GPS wires (top) and the battery wires (BAT,
@@ -395,8 +403,11 @@ board.
 - **GPS pod on top, antenna facing the sky**, only plastic (3 mm) above it. The BE-880 lies
   flat, bottom face just above the board's edge; 6 mm room beside it for its 6-pin plug.
   Never behind the battery or board (the battery foil and the board block GPS).
-- The board's **USB-C is at the bottom**: use a **right-angle USB-C plug** that turns back
-  into the case; the cable leaves through the **PG7 cable gland** at the bottom.
+- The board's **USB-C is at the bottom**, and a **13 × 7.5 mm opening** in the case bottom
+  lines up with it so a normal USB-C cable plugs straight in. Check the opening against
+  the cable you'll use (its moulded plug body must slide in). Not waterproof while
+  open: a rubber USB-C dust plug when unplugged; a cable with a sealed or magnetic
+  USB-C plug is an option for riding in rain.
 - RST (about 35° above right) and BOOT (about 30° below right), seen from the back, get
   4 mm access holes for a paperclip; plug with rubber caps. Angles judged from the photo.
 - Pressure vent (M5, Gore-style) on the left side; it also lets a future pressure sensor
