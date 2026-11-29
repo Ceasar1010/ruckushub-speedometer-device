@@ -42,16 +42,16 @@ hole_bot_dx = 32.5;    // spacing of the bottom pair (CHECK: centre-to-centre or
 hole_bot_y = -11.5;    // bottom pair below centre
 // Edge features, as an angle around the board seen from the back
 // (0 = right, 90 = top, -90 = bottom). PHOTO, CHECK on the real board.
-rst_angle = 35;
-boot_angle = -30;
+rst_angle = 23;         // from the owner's board photo
+boot_angle = -23;       // from the owner's board photo
 usb_angle = -90;
 
 /* [Battery: 803040] */
-batt_l = 40;  batt_w = 30;  batt_t = 8;   // seller's size, CHECK
+batt_l = 42.5;  batt_w = 30.2;  batt_t = 8;   // measured 42.32 x 29.98 incl. the protection board end; thickness still the label's 8
 
 /* [GPS: Beitian BE-880] */
-gps_s = 28;            // 28 x 28 (drawing)
-gps_t = 11;            // 11 thick incl. antenna (drawing)
+gps_s = 28.4;          // measured 28.18 across
+gps_t = 10.8;          // measured 10.56 thick (two stacked boards + ceramic antenna)
 gps_plug_room = 6;     // room beside the module for its 6-pin plug and wires
 
 /* [Fit and walls] */

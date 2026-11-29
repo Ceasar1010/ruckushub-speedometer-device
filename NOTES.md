@@ -15,7 +15,7 @@ not yet checked against the real parts. No firmware yet.
 | --- | --- | --- |
 | Board | **Waveshare ESP32-S3-Touch-AMOLED-1.43** | ESP32-S3R8 (WiFi, Bluetooth 5 LE), 16 MB flash, 8 MB PSRAM. 1.43" round AMOLED, 466 × 466, QSPI. Capacitive touch (I2C, with interrupt). QMI8658 6-axis IMU. PCF85063 RTC (SH1.0 RTC battery header). TF (microSD) slot. MX1.25 Li-ion battery header with charging. USB-C. RST and BOOT buttons. UART and I2C SH1.0 4-pin connectors (2 cables included). 2 × 14-pin 1.27 mm headers. |
 | GPS | **Beitian BE-880** (DIYmalls listing, Nov 2026; replaces the earlier BN-220 plan) | u-blox **M10** (M10050). **28 × 28 × 11 mm**. **Needs 3.6–5.5 V (typical 5 V)**, not 3.3 V. Up to 18 Hz. Full specs and pinout under "Hardware specs" below. Has a compass we don't use. |
-| Battery | **3.7 V 1000 mAh 803040 1S LiPo with protection board**, "Micro JST 1.25" 2-pin plug | About 8 × 30 × 40 mm. The seller's photo shows a 103450 2000 mAh cell; order the 1000 mAh option. Plug in the photo: **left = – (black), right = + (red)**, open side facing you. Check against the + mark on the board before plugging in. |
+| Battery | **3.7 V 1000 mAh 803040 1S LiPo with protection board**, "Micro JST 1.25" 2-pin plug | **Measured 42.3 × 30.0 mm** including the protection-board end (wires leave from that end); thickness about 8 (label). The seller's photo shows a 103450 2000 mAh cell; order the 1000 mAh option. Plug in the photo: **left = – (black), right = + (red)**, open side facing you. Check against the + mark on the board before plugging in. |
 
 Earlier option, not used: Waveshare ESP32-S3-Touch-LCD-1.28 (240 × 240 LCD). The
 AMOLED board won: brighter in sun, bigger, a ready UART connector, SD card, more PSRAM.
@@ -84,9 +84,57 @@ Things this tells us:
   (below). Check with a multimeter that it reads about 5 V on USB and about 0 V on
   battery alone.
 - Free GPIOs that can wake from deep sleep (0–21) for the USB-sense pin: GPIO1, 2, 3,
-  5, 6, 7, 17, 18 (left header).
+  5, 6, 7, 16, 17 (BAT/VBUS header; the board prints IO16 where the listing says GPIO18).
 - Still unknown: which GPIO numbers the UART connector's TXD/RXD use, the I2C
   connector's pins, and the display/touch pins (Waveshare wiki or demo code).
+
+### Board: what the real board shows (owner's photos, 29 Nov 2026)
+
+Photos in `docs/photos/board-*.jpg`. These override the listing where they differ.
+
+- **Orientation:** the photos have USB-C at the top; the listing's pinout picture has it
+  at the bottom (rotated 180°). The case uses the listing's orientation: seen from the
+  back, USB-C at the bottom.
+- **Mounting holes: 4 threaded brass inserts (M2)**, threads visible in the close-up.
+  So the board screws straight to the carrier with M2 screws, no nuts.
+- **USB-C receptacle: 8.94 mm wide** (caliper). Its opening faces straight out past the
+  board's edge.
+- **UART plug** (4-pin SH1.0, printed "UATR"), pin order from the latch end:
+  **GND, 3V3, TXD, RXD.** Next to the PWR LED, beside USB-C.
+- **I2C plug** (4-pin), on the other side of USB-C next to the CHG LED: **GND, 3V3, SDA, SCL.**
+- **Header with BAT, VBUS, GND** (the listing's "left header"): printed labels, outer row
+  **BAT, VBUS, GND, IO16, IO17, IO7, IO0**; inner row **DP, DN, IO6, IO5, IO3, IO2, IO1**.
+  The listing's "5V" is printed **VBUS**, and its second "GPIO18" looks like **IO16** on
+  the board (small print; check).
+- **Other header:** outer row 3V3, SCL, SDA, GND, RXD, TXD, 3V3; inner row IO18, IO38,
+  IO39, IO40, IO41, IO46, IO45 (matches the listing).
+- Both headers are **female sockets, 1.27 mm pitch** (listing). Wires need a 1.27 mm male
+  pin strip soldered to them, plugged in and glued.
+- **BAT plug:** printed **− and +** beside it. With USB-C at the top (as in the photos) the
+  BAT plug is lower right, **− on the left, + on the right**. Compare with the battery's
+  plug before connecting.
+- **RTC battery header** (2-pin, +/− printed) near the I2C plug: for an optional backup
+  coin cell; not needed.
+- **BOOT and RST** are side-press buttons on the edge, between the UART plug and the
+  bottom hole (photo orientation). Measured from the photo, seen from the back with USB-C
+  at the bottom: **RST about 23° above the right side, BOOT about 23° below it.**
+- u.FL antenna socket (for an external WiFi/BT antenna) near RST. Not needed.
+- Still to measure with calipers: overall diameter (glass), total thickness (glass to the
+  top of the tallest plug), and the hole spacing (left-right and top-bottom, centre to
+  centre). In the photo the hole pattern looks wider than the listing's 28.5 mm; estimate
+  only, about 33–35 mm across and 25 mm top to bottom.
+
+**Design change this suggests: power through VBUS, not the USB-C plug.** The USB-C opening
+faces straight out at the board's edge, so any plug, even a right-angle one, needs about
+12–15 mm of room past the board edge. Instead:
+- Feed the converter's 5 V into the header's **VBUS** and **GND** pins (soldered to a
+  1.27 mm pin strip). VBUS is the board's USB 5 V line, so this works like plugging in
+  USB (charges the battery, powers the board), and the same pin feeds the GPS and the
+  USB-sense divider.
+- Leave the USB-C port **only for programming**, reached through a hole in the case
+  bottom with a rubber plug.
+- Don't plug in a computer while the bike's converter is connected (two 5 V sources).
+- To confirm: Waveshare's schematic or wiki says VBUS on the header is the USB 5 V input.
 
 ### GPS: Beitian BE-880 (`docs/specs/gps-be880-*.png`)
 
@@ -107,6 +155,18 @@ Things this tells us:
 | LEDs | blue TX (data), red PPS (flashes once it has a fix) |
 | Backup | has a backup cell/capacitor (BT1) that keeps satellite data for a fast restart |
 | Connector | 1.25 mm, 6 pin |
+
+**The real module (owner's photos and calipers, 29 Nov 2026):**
+- **28.2 mm across, 10.6 mm thick.** It's a stack of two boards: the top board carries
+  the metal-shielded M10 receiver, the BT1 backup cell and the 6-pin plug; the white
+  ceramic **antenna is on the other face**. Mount it **ceramic side up** (to the sky),
+  shield and plug side down into the case.
+- Labels beside the 6-pin plug, matching the table below: **C V R T G D**
+  (C = SCL, V = VCC, R = RX, T = TX, G = GND, D = SDA), D at the PPS/TX LED end.
+- The same six signals also come out on a row of **solder pads (C V R T G D)** next to the
+  plug. **Solder the four wires (V, G, T, R) to these pads** instead of using the plug:
+  nothing to shake loose on a bike. C and D stay empty.
+- A small 4-pin plug on one edge links the two stacked boards; leave it alone.
 
 **BE-880 pinout (6-pin connector, pin 1 at the PPS/TX LED end):**
 
@@ -137,7 +197,8 @@ satellite data, so the next start is a fast hot start (about 1 s).
       where USB-C, RST, BOOT, PWR, the SD slot and the BAT / UART / I2C plugs sit
       (angle around the circle and height from the back).
 - [ ] Multimeter: the 5V header pin on USB vs on battery; BE-880 TX voltage when powered at 5 V.
-- [ ] Calipers on the battery and the BE-880 (with its plug and wires attached).
+- [x] Calipers on the battery (42.3 × 30.0) and the BE-880 (28.2 across, 10.6 thick).
+- [ ] Battery thickness; board diameter, total thickness and M2 hole spacing.
 - [ ] Photos: both sides of the board, the BE-880, the battery plug next to the board's battery header.
 - [ ] Handlebar size (7/8" or 1") if a bar clamp is wanted instead of a RAM ball.
 
@@ -321,7 +382,7 @@ The kit's rule for printed holes: hole diameter = its "D3", hole depth = insert 
 - M3 nuts: not needed in this version (spares).
 
 Inside, front to back: TPU gasket ring, board (6.2 glass + PCB, 4.0 parts), carrier, foam,
-battery, foam. The battery's diagonal (50 mm) sets the inside diameter (51.2 mm), not the
+battery, foam. The battery's diagonal (51.9 mm measured) sets the inside diameter (53.1 mm), not the
 board.
 
 - **GPS pod on top, antenna facing the sky**, only plastic (3 mm) above it. The BE-880 lies
@@ -337,8 +398,9 @@ board.
   around 55–60 °C). TPU for the gaskets.
 - Inside: hot glue or silicone on the battery plug (no latch), foam around the battery,
   soldered and heat-shrunk GPS wires. Optional conformal coating.
-- Size now: about **57 mm across (68 at the ears) × 67 mm tall (with the GPS pod) ×
-  38 mm deep** including the 7 mm lid. The tub's depth is set by the GPS (28 mm front to back).
+- Size now: about **59 mm across (71 at the ears) × 68 mm tall (with the GPS pod) ×
+  39 mm deep** including the 7 mm lid. The measured battery (42.3 mm long, 51.9 mm
+  diagonal) sets the width. The tub's depth is set by the GPS (28 mm front to back).
 - To check once the parts are here: board diameter and thickness, the 4 M2 hole positions
   (is 32.50 centre-to-centre?), whether the holes are threaded (else M2 nuts), RST/BOOT/USB
   angles, battery and BE-880 sizes, right-angle USB-C plug size.
