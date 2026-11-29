@@ -180,7 +180,7 @@ ol li{margin-bottom:9px}
     <div>
       <h2>Step by step</h2>
       <ol>
-        <li><b>BAT pin.</b> The BAT/VBUS header is a 1.27 mm female socket; <b>BAT</b> is the first pin of its outer row (at the end next to the RTC plug). Solder a wire to a short piece of <b>1.27 mm male pin header</b> (2 × 2, so it sits straight) so the wire lands on BAT only. Glue it once tested.</li>
+        <li><b>BAT pin.</b> The BAT/VBUS header is a 1.27 mm female socket; <b>BAT</b> is the first pin of its outer row (at the end next to the RTC plug). Solder a wire to a short piece of <b>1.27 mm male pin header</b> (2 × 2, so it sits straight) so the wire lands on BAT only. Glue it once tested. <b>Or, without 1.27 mm pins:</b> unplug the battery, strip a 5 mm window in the middle of its red wire (don't cut it), solder the GPS's V wire there and cover it with heat-shrink. Same connection: the header's BAT pin and the battery socket's + are joined inside the board. Never let the bare red wire touch the black one.</li>
         <li><b>GPS cable.</b> Take one of the 4-pin cables that came with the board and plug it into the UART plug. Note which wire colour sits at each label (GND, 3V3, TXD, RXD), then unplug it and cut off the far end.</li>
         <li><b>Solder to the GPS pads</b> (antenna side facing away from you, pads beside the 6-pin plug): cable's GND to <b>G</b>, cable's TXD to <b>R</b>, cable's RXD to <b>T</b>. Insulate the cable's 3V3 wire; it isn't used.</li>
         <li><b>GPS power.</b> A wire from pad <b>V</b> to the header's <b>BAT</b> wire. Leave pads C and D empty.</li>

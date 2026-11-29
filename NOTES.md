@@ -273,8 +273,9 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
   sleep). **Press BOOT or plug in USB to turn it on.** A battery icon with % sits under the
   satellite count (lightning bolt while charging); "Battery low" at 10 %; at about 3 % it
   saves and turns off by itself. Battery % from the on-board divider on **GPIO4** (× 3).
-- **GPS power comes from the header's BAT pin** (battery voltage, 3.7–4.2 V, there with or
-  without USB), not VBUS (dead when unplugged) and not 3V3 (too low for the BE-880).
+- **GPS power comes from the header's BAT pin** (or, the same thing, spliced onto the battery's
+  red wire; the header BAT pin and the battery socket's + are joined on the board)
+  (battery voltage, 3.7–4.2 V, there with or without USB), not VBUS (dead when unplugged) and not 3V3 (too low for the BE-880).
   The GPS is then powered even when the speedometer is "off", so the code must put it in
   backup mode (UBX power-off command) before deep sleep; measure the drain once built.
 - **Decision (29 Nov 2026): no USB-sense divider for now** (add later if needed). The board
