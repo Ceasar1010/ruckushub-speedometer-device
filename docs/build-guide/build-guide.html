@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RuckusHub GPS Speedometer — Build Guide v0.1.0-pre.1</title>
+<title>RuckusHub GPS Speedometer — Build Guide v0.2.0-pre.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 @page { size: Letter; margin: 16mm 15mm 18mm 15mm; }
@@ -52,11 +52,11 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <div class="brand">RuckusHub</div>
     <h1>GPS Speedometer</h1>
     <p class="lead" style="margin-top:3mm">Build guide: parts, wiring, 3D-printed case, firmware and every feature, for motorcycles and scooters.</p>
-    <p><span class="ver">PRE-RELEASE v0.1.0-pre.1</span> &nbsp; <span class="muted">29 November 2026</span></p>
+    <p><span class="ver">PRE-RELEASE v0.2.0-pre.1</span> &nbsp; <span class="muted">29 November 2026</span></p>
   </div>
   <figure><img src="img/preview-dial-and-digits.png" alt="The speedometer screen: Dial layout with glow, and Digits layout"><figcaption>The screen: Dial layout (left, amber zone with glow) and Digits layout (right).</figcaption></figure>
   <div>
-    <p class="muted">Source, case files and firmware: <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a> (branch <code>release/v0.1.0-pre</code>).</p>
+    <p class="muted">Source, case files and firmware: <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a> (branch <code>release/v0.2.0-pre</code>).</p>
     <p class="muted" style="font-size:8.5pt">This is a pre-release: the electronics and firmware have been bench- and road-tested; the case is a first version that may need small adjustments for your parts. Read "Known limitations" before building.</p>
   </div>
 </div>
@@ -87,7 +87,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   <table class="kv">
     <tr><td>Speed</td><td>GPS (Doppler) speed, 10 updates a second, about ±0.1 mph with a clear sky</td></tr>
     <tr><td>Screen</td><td>466 × 466 round AMOLED, touch, smooth (anti-aliased) graphics</td></tr>
-    <tr><td>Shows</td><td>Speed (dial or big digits), trip max, elevation, satellites, battery</td></tr>
+    <tr><td>Shows</td><td>Speed (dial, big digits or Speed Test ##.##), trip max, elevation, satellites, battery; info screens for the trip, 0–30 / 0–60 times and GPS details</td></tr>
     <tr><td>Power</td><td>USB-C 5 V in; 1000 mAh battery (about 10 hours on battery); power off from the screen; wakes with BOOT or USB</td></tr>
     <tr><td>Size (case v2)</td><td>About 59 mm across (71 mm at the screw tabs) × 68 mm tall × 39 mm deep</td></tr>
   </table>
@@ -231,14 +231,21 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
 <!-- ============================ FLASHING ============================ -->
 <section>
   <h2>7. Flashing the firmware</h2>
-  <p>The release firmware is in <code>firmware/speedometer/</code> on the <code>release/v0.1.0-pre</code> branch. It is built and uploaded with the free Arduino IDE.</p>
+  <div class="note" style="border-left-color:#f06a0f"><b>Easiest way: the USB update page.</b> Open
+  <a href="https://ceasar1010.github.io/ruckushub-speedometer-device/">ceasar1010.github.io/ruckushub-speedometer-device</a>
+  in <b>Chrome or Edge</b> on a computer, plug the speedometer in with a USB-C data cable, pick
+  <b>Stable</b>, <b>Beta</b> or <b>Dev</b>, click <b>Update</b>, choose the device in the list,
+  then <b>Install</b>. Leave <b>Erase device</b> unticked to keep your settings (tick it for the very
+  first install). No Arduino IDE needed. If the device isn't listed, hold <b>BOOT</b> while
+  plugging it in. The rest of this section is the Arduino IDE way, for changing the code yourself.</div>
+  <p>The release firmware is in <code>firmware/speedometer/</code> on the <code>release/v0.2.0-pre</code> branch. It is built and uploaded with the free Arduino IDE.</p>
   <h3>One-time set-up</h3>
   <div class="step"><b class="n">1</b><div>Install <b>Arduino IDE 2</b> from <a href="https://www.arduino.cc/en/software">arduino.cc/en/software</a>. Accept the driver prompts.</div></div>
   <div class="step"><b class="n">2</b><div><b>File → Preferences → Additional boards manager URLs</b>: <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></div></div>
   <div class="step"><b class="n">3</b><div><b>Boards Manager</b> (left sidebar): search <b>esp32</b>, choose <b>esp32 by Espressif Systems</b>, pick version <b>3.3.12</b> from the drop-down, <b>Install</b>. (Waveshare tests this board on 3.3.12; newer versions may not compile.)</div></div>
-  <div class="step"><b class="n">4</b><div><b>Library Manager</b> (books icon): search <b>Arduino_GFX</b> and install <b>GFX Library for Arduino</b> by Moon On Our Nation (not "Adafruit GFX"). Accept "Install All" if asked.</div></div>
+  <div class="step"><b class="n">4</b><div><b>Library Manager</b> (books icon): search <b>Arduino_GFX</b> and install <b>GFX Library for Arduino</b> by Moon On Our Nation (not "Adafruit GFX"); version 1.7.0 is tested. Accept "Install All" if asked.</div></div>
   <h3>Download and open</h3>
-  <div class="step"><b class="n">5</b><div>Open <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.1.0-pre">github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.1.0-pre</a>, click <b>Code → Download ZIP</b>, and extract it (or download the source ZIP from the v0.1.0-pre.1 release page).</div></div>
+  <div class="step"><b class="n">5</b><div>Open <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.2.0-pre">github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.2.0-pre</a>, click <b>Code → Download ZIP</b>, and extract it (or download the source ZIP from the v0.2.0-pre.1 release page).</div></div>
   <div class="step"><b class="n">6</b><div>In Arduino IDE: <b>File → Open → firmware → speedometer → speedometer.ino</b>. Several tabs open; that's correct.</div></div>
   <h3>Board settings (Tools menu)</h3>
   <table class="kv">
@@ -272,7 +279,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <tr><td>Big number</td><td>Speed in MPH or KM/H, updated 4 times a second so it can be read at a glance. Below 1 mph it shows 0 (GPS wobbles slightly when stopped).</td></tr>
     <tr><td>Ticks and numbers</td><td>Every 10 (every 20 on a 160 dial), labelled every 20 (or 10 / 40 depending on the top speed).</td></tr>
     <tr><td>Satellites</td><td>Dot and count at the top: <b>green</b> = position fix, <b>amber</b> = searching.</td></tr>
-    <tr><td>Battery</td><td>Icon and % under the satellites (amber below 20 %, red below 10 %).</td></tr>
+    <tr><td>Battery</td><td>Icon and % under the satellites (amber below 20 %, red below 10 %); a lightning bolt while charging.</td></tr>
     <tr><td>MAX</td><td>Trip maximum, also a white tick on the arc. Only counts a speed held for half a second, so GPS jumps can't set it. Reset on the Trip max page.</td></tr>
     <tr><td>Elevation</td><td>Mountain icon and height (feet with MPH, metres with KM/H), smoothed over about 3 s, rounded to 10 ft / 3 m. Can be hidden.</td></tr>
     <tr><td>Searching</td><td>"--" and "Searching for satellites" until there is a fix (first fix after a long time off: up to about 30 s outdoors; then about 1 s).</td></tr>
@@ -280,6 +287,21 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   </table>
   <h3>Digits layout</h3>
   <p>One huge number (white, turning amber and red in the upper zones), the unit under it, and "MAX nn   elevation" below; satellites and battery at the top. Choose it on the <b>Layout</b> settings page.</p>
+  <h3>Speed Test layout</h3>
+  <p>Speed to two decimals (<b>##.##</b>) straight from every GPS reading (10 a second), with a <b>MAX ##.##</b> in amber underneath that stays on screen. MAX uses the middle of the last three readings, so a single GPS spike can't set it. <b>Double-tap</b> the screen to reset MAX. Choose it on the <b>Layout</b> page (Dial → Digits → Speed Test).</p>
+  <h3>Info screens</h3>
+  <p><b>Swipe left</b> on the speedometer (no hold needed, works while riding). Swipe left/right between the three pages; swipe right from the first page to go back to the speedometer. The current speed stays at the bottom.</p>
+  <div class="grid4 screen">
+    <figure><img src="img/screen-speedtest.png" alt=""><figcaption>Speed Test layout</figcaption></figure>
+    <figure><img src="img/screen-info-trip.png" alt=""><figcaption>Info: Trip</figcaption></figure>
+    <figure><img src="img/screen-info-perf.png" alt=""><figcaption>Info: Performance</figcaption></figure>
+    <figure><img src="img/screen-info-gps.png" alt=""><figcaption>Info: GPS &amp; device</figcaption></figure>
+  </div>
+  <table class="kv">
+    <tr><td>Trip</td><td>Distance, moving time, average moving speed, max speed and elevation climbed since the last reset. <b>Hold 2 s</b> on this page to reset the trip.</td></tr>
+    <tr><td>Performance</td><td>Best and last 0–30 and 0–60 mph times (0–50 / 0–100 with KM/H), timed automatically: stop for 1 second, then ride off. Also the all-time max.</td></tr>
+    <tr><td>GPS &amp; device</td><td>Satellites and fix, GPS update rate and accuracy (HDOP), heading, GPS clock (UTC), battery voltage and %, firmware version.</td></tr>
+  </table>
 </section>
 
 <!-- ============================ SETTINGS ============================ -->
@@ -306,12 +328,12 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <tr><th style="width:20%">Page</th><th style="width:30%">Choices</th><th>What it does</th></tr>
     <tr><td>Units</td><td>MPH / KM/H (tap)</td><td>Speed, dial numbers, MAX; elevation switches between feet and metres.</td></tr>
     <tr><td>Gauge top speed</td><td>40, 60, 80, 100, 120, 160, Auto (tap)</td><td>End of the dial. Auto picks the next scale above your all-time top speed × 1.15 (60 until you've ridden).</td></tr>
-    <tr><td>Layout</td><td>Dial / Digits (tap)</td><td>Arc gauge or one huge number.</td></tr>
+    <tr><td>Layout</td><td>Dial / Digits / Speed Test (tap)</td><td>Arc gauge, one huge number, or ##.## with a MAX that stays on screen.</td></tr>
     <tr><td>Trip max</td><td>Shows the trip max; <b>hold Reset</b> 1.5 s</td><td>Sets MAX back to 0.</td></tr>
     <tr><td>Brightness</td><td>Auto, Low, Medium, High (tap)</td><td>Auto follows the GPS time of day: full in daylight, medium at dawn/dusk, low at night ("Now: Day / Dusk / Night").</td></tr>
     <tr><td>Elevation</td><td>Show / Hide (tap)</td><td>Elevation line on the main screen.</td></tr>
     <tr><td>Theme</td><td>Black, Red, Orange, Gold, Green, Blue, Purple, Teal, Night, Auto (tap)</td><td>Background colour. Colour themes are dark behind the number and full colour at the rim; the arc sits on a dark band so green/amber/red always read. <b>Black</b> is best in sun and uses the least power (AMOLED black pixels are off). <b>Night</b> is all dim red. <b>Auto</b> = Black by day, Night after sunset.</td></tr>
-    <tr><td>Power</td><td>Battery %, voltage; <b>hold Off</b> 2 s</td><td>Saves, puts the GPS to sleep, turns the screen off and goes to deep sleep (see section 10).</td></tr>
+    <tr><td>Power</td><td>Battery %, Charging / Charged / On battery, voltage; <b>hold Off</b> 2 s</td><td>Saves, puts the GPS to sleep, turns the screen off and goes to deep sleep (see section 10).</td></tr>
   </table>
 </section>
 
@@ -320,7 +342,8 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   <h2>10. Power, battery and charging</h2>
   <table class="kv">
     <tr><td>Power source</td><td>USB-C 5 V only: a bike's USB socket, a charger or a power bank. Nothing is wired to the bike.</td></tr>
-    <tr><td>Charging</td><td>Whenever USB is plugged in (board CHG light).</td></tr>
+    <tr><td>Charging</td><td>Whenever USB is plugged in (board CHG light). A lightning bolt shows on the battery icon. A full charge takes roughly 2–3 hours.</td></tr>
+    <tr><td>Battery %</td><td>Worked out from the battery voltage. Charging raises the voltage, so the speedometer takes that into account and only shows 100 % after the battery has stayed full for 20 minutes. The truest reading is after a couple of minutes unplugged.</td></tr>
     <tr><td>Unplugged</td><td>Keeps running on the battery: about <b>10 hours</b> per charge with the 1000 mAh battery (owner's 3-hour drive used about 30 %). Black theme and lower brightness last longest.</td></tr>
     <tr><td>Turn off</td><td>Settings → Power → hold <b>Off</b> 2 s.</td></tr>
     <tr><td>Turn on</td><td>Press <b>BOOT</b> (paperclip through the case hole), or <b>plug in USB</b>: while off it checks the battery every 10 s and turns on when the charger raises the voltage. If the battery is already full, the voltage may not rise: press BOOT.</td></tr>
@@ -388,7 +411,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   <ul>
     <li><b>Case:</b> version 2 was drawn from the makers' drawings and calipers but has not been fully test-fitted. Print the fit test first; small adjustments to <code>case.scad</code> may be needed (USB-C opening, BOOT/RST hole angles, GPS pod).</li>
     <li><b>Wake on USB</b> relies on the battery voltage rising; with a full battery, use BOOT.</li>
-    <li><b>Battery %</b> is estimated from voltage and reads higher while charging.</li>
+    <li><b>Battery %</b> is estimated from voltage. Charging is now taken into account (this release), but it has not yet been checked over a full charge and discharge.</li>
     <li><b>Standby drain</b> (GPS backup mode + ESP32 deep sleep) has not been measured yet.</li>
     <li><b>Not in this release:</b> ride recording to microSD, Bluetooth sync with the Speedometer phone app, RuckusHub upload, slope % (needs a pressure sensor).</li>
     <li>The low-battery warning and automatic shutdown have not yet been seen on a real flat battery.</li>

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased (develop, firmware 0.2.0-dev)
+## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
+
+Branch `release/v0.2.0-pre`, tag `v0.2.0-pre.1`. Build guide:
+`docs/RuckusHub-Speedometer-Build-Guide-v0.2.0-pre.1.pdf`. Install from the USB update page
+(Beta) or with Arduino IDE.
+
 
 - **Speed Test layout** (Layout: Dial → Digits → Speed Test): speed to two decimals
   (##.##) straight from each 10 Hz GPS reading, and a MAX ##.## that a single-reading

@@ -361,7 +361,7 @@ function drawInfo(){
     row('All-time max',(st.allMax*k).toFixed(1)+' '+u,Y0+4*DY);text(A.armed&&A.launch==null?'Ready: timing starts when you move':'Stop for 1 s to time a run',C,Y0+4*DY+40,24,TH().dim,600)}
   else{const ok=st.fix&&st.t>=st.fixAt;
     row('Satellites',st.sats+'  '+(ok?'fix':'no fix'),Y0);row('GPS','10.0 Hz  HDOP 0.8',Y0+DY);row('Heading',st.gpsMph>=3?'NE  45':'--',Y0+2*DY);
-    const d=new Date();row('Clock',d.toISOString().slice(11,19)+' UTC',Y0+3*DY);row('Battery',(3.3+st.batt/100*.9).toFixed(2)+' V  '+Math.round(st.batt)+'%',Y0+4*DY);text('v0.2.0-dev',C,Y0+4*DY+40,24,TH().dim,600)}
+    const d=new Date();row('Clock',d.toISOString().slice(11,19)+' UTC',Y0+3*DY);row('Battery',(3.3+st.batt/100*.9).toFixed(2)+' V  '+Math.round(st.batt)+'%',Y0+4*DY);text('v0.2.0-pre.1',C,Y0+4*DY+40,24,TH().dim,600)}
   text(st.fix&&st.t>=st.fixAt?Math.round(st.numShown*k)+(st.unit==='mph'?' MPH':' KM/H'):'--',C,S-30,28,TH().sub,600);
 }
 function drawDigits(){
