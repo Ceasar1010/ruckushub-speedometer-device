@@ -23,7 +23,7 @@
 #include "display_bsp.h"
 #include "aa_fonts.h"
 
-#define FW_VERSION "0.1.0-pre.1"
+#define FW_VERSION "0.2.0-dev"
 
 #define SCREEN_ROTATION 1    // 1 = upright with USB-C at the bottom
 #define TOUCH_DEBUG false    // true = print touch positions in the Serial Monitor
@@ -98,7 +98,8 @@ const uint8_t BRIGHT_LEVEL[] = {220, 90, 170, 255};
 int appliedLevel = -1;
 volatile int pendingBrightness = -1;   // sent to the screen by the push task, between pictures
 bool showAlt = true;
-bool layoutDigits = false;     // Layout: false = Dial, true = Digits
+int layout = 0;                // Layout: 0 Dial, 1 Digits, 2 Speed Test
+const int LAYOUTS = 3;
 int themeChoice = 0;           // 0..THEME_COUNT-1 or THEME_AUTO
 float allTimeMaxMph = 0;
 
@@ -108,7 +109,8 @@ void loadSettings() {
   scaleChoice = prefs.getInt("scale", 3);
   brightness = prefs.getInt("bright", 0);
   showAlt = prefs.getBool("alt", true);
-  layoutDigits = prefs.getBool("digits", false);
+  layout = prefs.getInt("layout", prefs.getBool("digits", false) ? 1 : 0);
+  if (layout < 0 || layout >= LAYOUTS) layout = 0;
   themeChoice = prefs.getInt("theme", 0);
   allTimeMaxMph = prefs.getFloat("allmax", 0);
   prefs.end();
@@ -122,7 +124,7 @@ void saveSettings() {
   prefs.putInt("scale", scaleChoice);
   prefs.putInt("bright", brightness);
   prefs.putBool("alt", showAlt);
-  prefs.putBool("digits", layoutDigits);
+  prefs.putInt("layout", layout);
   prefs.putInt("theme", themeChoice);
   prefs.putFloat("allmax", allTimeMaxMph);
   prefs.end();
@@ -224,6 +226,68 @@ float heldMph() {
 bool riding = false;
 unsigned long ridingSince = 0;
 
+// ---- Extra GPS data for the info screens and Speed Test ----
+float courseDeg = -1;          // direction of travel, -1 = unknown
+int fixQuality = 0;            // GGA: 0 none, 1 GPS, 2 SBAS/DGPS
+float hdop = 0;                // GGA horizontal dilution (lower = better geometry)
+char utcText[12] = "--:--:--";
+unsigned long rmcCount = 0;    // for the update rate
+float gpsRateHz = 0;
+
+float testMaxMph = 0;          // Speed Test MAX (a single-reading spike can't set it)
+float lastThree[3] = {0, 0, 0};
+int lastThreeIdx = 0;
+
+// Trip (since power-on or the last reset)
+double tripMiles = 0;
+float movingSecs = 0;
+float climbM = 0, climbRefM = NAN;
+unsigned long lastRmcMs = 0;
+
+// 0-30 / 0-60 (mph) or 0-50 / 0-100 (km/h), measured from a stop
+float accLast1 = 0, accLast2 = 0, accBest1 = 0, accBest2 = 0;   // seconds, 0 = none
+bool accMph = true;            // unit the results were measured in
+bool accArmed = false;
+unsigned long accStoppedSince = 0, accLaunchMs = 0, accPrevMs = 0;
+float accPrevMph = 0;
+bool accGot1 = false;
+
+void resetAccel() { accLast1 = accLast2 = accBest1 = accBest2 = 0; accArmed = false; accLaunchMs = 0; }
+
+void accelUpdate(float mph, unsigned long now) {
+  if (accMph != useMph) { resetAccel(); accMph = useMph; }
+  const float T1 = useMph ? 30.0f : 50.0f / 1.609344f;
+  const float T2 = useMph ? 60.0f : 100.0f / 1.609344f;
+  if (mph < 1.0f) {
+    if (!accStoppedSince) accStoppedSince = now;
+    if (now - accStoppedSince >= 1000) { accArmed = true; accLaunchMs = 0; accGot1 = false; }
+  } else {
+    accStoppedSince = 0;
+  }
+  if (accArmed && !accLaunchMs && mph >= 1.0f && accPrevMs) {
+    float f = (1.0f - accPrevMph) / max(0.01f, mph - accPrevMph);       // when it crossed 1 mph
+    accLaunchMs = accPrevMs + (unsigned long)(constrain(f, 0.0f, 1.0f) * (now - accPrevMs));
+  }
+  if (accArmed && accLaunchMs) {
+    auto crossed = [&](float T) -> float {                              // seconds since launch, or -1
+      if (accPrevMph < T && mph >= T) {
+        float f = (T - accPrevMph) / max(0.01f, mph - accPrevMph);
+        return ((accPrevMs + f * (now - accPrevMs)) - accLaunchMs) / 1000.0f;
+      }
+      return -1;
+    };
+    float t1 = crossed(T1);
+    if (t1 > 0 && !accGot1) { accGot1 = true; accLast1 = t1; if (!accBest1 || t1 < accBest1) accBest1 = t1; }
+    float t2 = crossed(T2);
+    if (t2 > 0) { accLast2 = t2; if (!accBest2 || t2 < accBest2) accBest2 = t2; accArmed = false; }
+    if (now - accLaunchMs > 60000) accArmed = false;                    // gave up
+  }
+  accPrevMph = mph;
+  accPrevMs = now;
+}
+
+void resetTrip() { tripMiles = 0; movingSecs = 0; climbM = 0; climbRefM = NAN; }
+
 void handleSentence(const String &line) {
   if (!line.startsWith("$G") || line.length() < 7) return;
   String f[20];
@@ -231,13 +295,30 @@ void handleSentence(const String &line) {
   String type = line.substring(3, 6);
   if (type == "RMC" && n > 7) {
     haveFix = (f[2] == "A");
+    rmcCount++;
     if (f[1].length() >= 6) {
       utcHours = f[1].substring(0, 2).toInt() + f[1].substring(2, 4).toInt() / 60.0f;
+      snprintf(utcText, sizeof(utcText), "%s:%s:%s", f[1].substring(0, 2).c_str(), f[1].substring(2, 4).c_str(), f[1].substring(4, 6).c_str());
     }
     if (haveFix) {
       lastFixMs = millis();
       float mph = f[7].toFloat() * 1.15078f;
       gpsMph = mph < 1.0f ? 0 : mph;
+      unsigned long now = millis();
+      // Speed Test MAX: the middle of the last three readings, so one spike can't set it
+      lastThree[lastThreeIdx] = gpsMph;
+      lastThreeIdx = (lastThreeIdx + 1) % 3;
+      float a = lastThree[0], b = lastThree[1], c3 = lastThree[2];
+      float mid = max(min(a, b), min(max(a, b), c3));
+      if (mid > testMaxMph) testMaxMph = mid;
+      // Trip: distance and moving time (only while really moving)
+      if (lastRmcMs) {
+        float dt = min(0.5f, (now - lastRmcMs) / 1000.0f);
+        if (gpsMph >= 1.0f) { tripMiles += gpsMph * dt / 3600.0; movingSecs += dt; }
+      }
+      lastRmcMs = now;
+      courseDeg = (gpsMph >= 3.0f && f[8].length() > 0) ? f[8].toFloat() : -1;
+      accelUpdate(gpsMph, now);
       if (f[5].length() > 3) {
         float raw = f[5].toFloat();                 // dddmm.mmmm
         int deg = (int)(raw / 100);
@@ -251,6 +332,8 @@ void handleSentence(const String &line) {
     recentIdx = (recentIdx + 1) % 5;
   } else if (type == "GGA" && n > 9) {
     satellites = f[7].toInt();
+    fixQuality = f[6].toInt();
+    hdop = f[8].toFloat();
     if (f[9].length() > 0) {
       altitudeM = f[9].toFloat();
       haveAltitude = true;
@@ -720,6 +803,10 @@ int page = 0;
 float viewX = 0, dragX = 0;
 unsigned long lastTouchMs = 0;
 unsigned long sweepStartMs = 0;   // start-up sweep of the dial
+bool infoOpen = false;            // info screens (swipe left from the speedometer)
+int infoPage = 0;
+const int INFO_PAGES = 3;         // Trip, Performance, GPS & device
+unsigned long lastTapMs = 0;      // for double-tap (Speed Test: reset MAX)
 
 // Touch gesture state
 bool pressed = false, used = false;
@@ -737,7 +824,7 @@ void pageTap(int p) {
   switch (p) {
     case 0: useMph = !useMph; break;
     case 1: scaleChoice = (scaleChoice + 1) % (SCALE_COUNT + 1); break;
-    case 2: layoutDigits = !layoutDigits; break;
+    case 2: layout = (layout + 1) % LAYOUTS; break;
     case 4: brightness = (brightness + 1) % 4; applyBrightness(); break;
     case 5: showAlt = !showAlt; break;
     case 6: themeChoice = (themeChoice + 1) % (THEME_COUNT + 1); break;
@@ -765,18 +852,25 @@ void handleTouch(unsigned long now) {
     pressed = true; used = false;
     startX = lastX = x; startY = y; pressMs = now; lastTouchMs = now;
     holdKind = 0;
-    if (!settingsOpen) {
-      if (riding) toast("Stop to open settings");
-      else holdKind = 1;
+    if (infoOpen) {
+      if (infoPage == 0) holdKind = 3;                       // hold on Trip = reset trip
+    } else if (!settingsOpen) {
+      holdKind = riding ? 4 : 1;      // 4 = holding while riding (message after 0.5 s)
     } else if (pageHasButton(page) && abs(x - C) < 56 && abs(y - BTN_Y) < 56) {
       holdKind = 2;
     }
   } else if (down && pressed) {                             // finger moving
     lastX = x; lastTouchMs = now;
     if (abs(x - startX) > 20 || abs(y - startY) > 20) holdKind = 0;
-    if (holdKind == 1 && riding) { holdKind = 0; toast("Stop to open settings"); }
+    if (holdKind == 1 && riding) holdKind = 4;
+    if (holdKind == 4 && now - pressMs >= 500) { holdKind = 0; toast("Stop to open settings"); }
     if (holdKind == 1 && now - pressMs >= 2000) {
       settingsOpen = true; page = 0; viewX = 0; dragX = 0; holdKind = 0; used = true;
+    }
+    if (holdKind == 3 && now - pressMs >= 2000) {
+      holdKind = 0; used = true;
+      resetTrip();
+      toast("Trip reset");
     }
     if (holdKind == 2 && now - pressMs >= pageHoldSecs(page) * 1000) {
       holdKind = 0; used = true;
@@ -792,6 +886,20 @@ void handleTouch(unsigned long now) {
       if (dx < -60) page = (page + 1) % PAGES;
       else if (dx > 60) page = (page + PAGES - 1) % PAGES;
       else if (abs(dx) < 12 && now - pressMs < 500) pageTap(page);
+    } else if (infoOpen && !used) {
+      int dx = lastX - startX;
+      if (dx < -60 && infoPage < INFO_PAGES - 1) infoPage++;
+      else if (dx > 60) { if (infoPage > 0) infoPage--; else infoOpen = false; }
+    } else if (!settingsOpen && !used) {
+      int dx = lastX - startX;
+      if (dx < -60) { infoOpen = true; infoPage = 0; }           // swipe left: info screens
+      else if (layout == 2 && abs(dx) < 12 && now - pressMs < 350) {
+        if (lastTapMs && now - lastTapMs < 450) {                  // double-tap: reset Speed Test MAX
+          testMaxMph = 0; lastTapMs = 0; toast("MAX reset");
+        } else {
+          lastTapMs = now;
+        }
+      }
     }
     dragX = 0;
     holdKind = 0;
@@ -885,12 +993,112 @@ void drawGauge() {
 
 // "Hold for settings" ring while the finger is down
 void drawHoldOverlay() {
-  if (!(pressed && holdKind == 1)) return;
+  if (!(pressed && (holdKind == 1 || holdKind == 3))) return;
+  if (millis() - pressMs < 250) return;                 // don't flash on a quick tap or swipe
   float f = min(1.0f, (millis() - pressMs) / 2000.0f);
   aaDisc(C, C, 190, col.light ? C565(0xffffff) : C565(0x000000));
   ring(150, 1, col.track, 10);
-  ring(150, f, col.num, 10);
-  centerText("Hold for settings", C, C + 10, AA_28, col.num);
+  ring(150, f, holdKind == 3 ? col.z2 : col.num, 10);
+  centerText(holdKind == 3 ? "Hold to reset trip" : "Hold for settings", C, C + 10, AA_28, col.num);
+}
+
+// Speed Test layout: speed to two decimals, straight from each GPS reading, and the MAX.
+void drawSpeedTest() {
+  memcpy(gfx->getFramebuffer(), bgPlain, FRAME_BYTES);
+  const bool ok = haveFix;
+  const float k = unitK();
+  char buf[32];
+  aaDisc(C - 46, 76, 6, ok ? col.ok : col.warn);
+  snprintf(buf, sizeof(buf), "%d sats", satellites);
+  leftText(buf, C - 34, 84, AA_24, col.sub);
+  drawBattery(C, 114);
+  if (ok) {
+    snprintf(buf, sizeof(buf), "%.2f", gpsMph * k);
+    centerText(buf, C, C + 52, AA_SPEED, col.num);
+    centerText(useMph ? "MPH" : "KM/H", C, C + 96, AA_34, col.unit);
+  } else {
+    centerText("--.--", C, C + 52, AA_SPEED, col.dim);
+    centerText("Searching for satellites", C, C + 96, AA_28, col.warn);
+  }
+  centerText("MAX", C, C + 128, AA_24, col.label);
+  snprintf(buf, sizeof(buf), "%.2f", testMaxMph * k);
+  centerText(buf, C, C + 192, AA_VAL80, col.z1);
+  drawHoldOverlay();
+}
+
+// ---- Info screens ----
+void infoRow(const char *label, const char *value, int y) {
+  leftText(label, C - 150, y, AA_28, col.label);
+  leftText(value, C + 150 - textWidth(value, AA_34), y, AA_34, col.num);
+}
+void fmtDuration(char *out, size_t n, float secs) {
+  unsigned long t = (unsigned long)secs;
+  snprintf(out, n, "%lu:%02lu:%02lu", t / 3600, (t / 60) % 60, t % 60);
+}
+void fmtSecs(char *out, size_t n, float s) {
+  if (s <= 0) snprintf(out, n, "--");
+  else snprintf(out, n, "%.2f s", s);
+}
+const char *compass(float deg) {
+  static const char *pts[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+  return pts[((int)((deg + 22.5f) / 45.0f)) % 8];
+}
+
+void drawInfo() {
+  memcpy(gfx->getFramebuffer(), bgPlain, FRAME_BYTES);
+  const float k = unitK();
+  const char *u = useMph ? "mph" : "km/h";
+  char a[32], b[32], c[32], d[32], e[32];
+  const int Y0 = C - 62, DY = 48;
+  const char *titles[] = {"Trip", "Performance", "GPS & device"};
+  centerText(titles[infoPage], C, 128, AA_34, col.label);
+  for (int i = 0; i < INFO_PAGES; i++) {
+    int cx = C + (i - (INFO_PAGES - 1) / 2.0f) * 20;
+    aaDisc(cx, 88, i == infoPage ? 6 : 5, i == infoPage ? col.num : col.dim);
+  }
+  if (infoPage == 0) {
+    snprintf(a, sizeof(a), "%.2f %s", tripMiles * (useMph ? 1.0 : 1.609344), useMph ? "mi" : "km");
+    fmtDuration(b, sizeof(b), movingSecs);
+    float avg = movingSecs > 1 ? (float)(tripMiles / (movingSecs / 3600.0f)) : 0;
+    snprintf(c, sizeof(c), "%.1f %s", avg * k, u);
+    snprintf(d, sizeof(d), "%.1f %s", tripMaxMph * k, u);
+    snprintf(e, sizeof(e), "%d %s", (int)roundf(useMph ? climbM * 3.28084f : climbM), useMph ? "ft" : "m");
+    infoRow("Distance", a, Y0);
+    infoRow("Moving time", b, Y0 + DY);
+    infoRow("Average", c, Y0 + 2 * DY);
+    infoRow("Max speed", d, Y0 + 3 * DY);
+    infoRow("Climbed", e, Y0 + 4 * DY);
+    centerText("Hold to reset trip", C, Y0 + 4 * DY + 40, AA_24, col.dim);
+  } else if (infoPage == 1) {
+    fmtSecs(a, sizeof(a), accBest1);
+    fmtSecs(b, sizeof(b), accLast1);
+    fmtSecs(c, sizeof(c), accBest2);
+    fmtSecs(d, sizeof(d), accLast2);
+    snprintf(e, sizeof(e), "%.1f %s", allTimeMaxMph * k, u);
+    infoRow(useMph ? "Best 0-30" : "Best 0-50", a, Y0);
+    infoRow(useMph ? "Last 0-30" : "Last 0-50", b, Y0 + DY);
+    infoRow(useMph ? "Best 0-60" : "Best 0-100", c, Y0 + 2 * DY);
+    infoRow(useMph ? "Last 0-60" : "Last 0-100", d, Y0 + 3 * DY);
+    infoRow("All-time max", e, Y0 + 4 * DY);
+    centerText(accArmed && !accLaunchMs ? "Ready: timing starts when you move" : "Stop for 1 s to time a run", C, Y0 + 4 * DY + 40, AA_24, col.dim);
+  } else {
+    snprintf(a, sizeof(a), "%d  %s", satellites, !haveFix ? "no fix" : fixQuality == 2 ? "SBAS" : "fix");
+    snprintf(b, sizeof(b), "%.1f Hz  HDOP %.1f", gpsRateHz, hdop);
+    if (courseDeg >= 0) snprintf(c, sizeof(c), "%s  %d", compass(courseDeg), (int)roundf(courseDeg));
+    else snprintf(c, sizeof(c), "--");
+    snprintf(d, sizeof(d), "%s UTC", utcText);
+    snprintf(e, sizeof(e), "%.2f V  %d%%", batteryV, batteryPercent(batteryV));
+    infoRow("Satellites", a, Y0);
+    infoRow("GPS", b, Y0 + DY);
+    infoRow("Heading", c, Y0 + 2 * DY);
+    infoRow("Clock", d, Y0 + 3 * DY);
+    infoRow("Battery", e, Y0 + 4 * DY);
+    centerText("v" FW_VERSION, C, Y0 + 4 * DY + 40, AA_24, col.dim);
+  }
+  // Current speed always visible at the bottom
+  snprintf(a, sizeof(a), "%d %s", numberMph, useMph ? "MPH" : "KM/H");
+  centerText(haveFix ? a : "-- ", C, S - 30, AA_28, col.sub);
+  drawHoldOverlay();
 }
 
 // Digits layout: one huge number, coloured by zone, with the essentials around it.
@@ -935,7 +1143,11 @@ void pageText(int p, char *val, char *sub, char *hint) {
       if (scaleChoice == SCALE_AUTO) { strcpy(val, "AUTO"); sprintf(sub, "Now 0-%d", gaugeMax()); }
       else sprintf(val, "%d", SCALES[scaleChoice]);
       break;
-    case 2: strcpy(val, layoutDigits ? "DIGITS" : "DIAL"); strcpy(sub, layoutDigits ? "One big number" : "Arc gauge"); break;
+    case 2: {
+      const char *names[] = {"DIAL", "DIGITS", "SPEED TEST"};
+      const char *subs[] = {"Arc gauge", "One big number", "##.## with MAX"};
+      strcpy(val, names[layout]); strcpy(sub, subs[layout]); break;
+    }
     case 3: sprintf(val, "%d", (int)roundf(tripMaxMph * unitK())); strcpy(sub, useMph ? "MPH" : "KM/H"); strcpy(hint, "Hold to reset"); break;
     case 4: strcpy(val, BRIGHT_NAMES[brightness]); if (brightness == 0) sprintf(sub, "Now: %s", autoBrightName()); break;
     case 5: strcpy(val, showAlt ? "SHOW" : "HIDE"); strcpy(sub, useMph ? "In feet" : "In metres"); break;
@@ -1143,6 +1355,17 @@ void loop() {
   if (haveAltitude) {
     if (isnan(altSmoothM)) altSmoothM = altitudeM;
     altSmoothM += (altitudeM - altSmoothM) * min(1.0f, dt / 3.0f);
+    if (haveFix) {
+      if (isnan(climbRefM)) climbRefM = altSmoothM;
+      if (altSmoothM > climbRefM + 3) { climbM += altSmoothM - climbRefM; climbRefM = altSmoothM; }
+      else if (altSmoothM < climbRefM - 3) climbRefM = altSmoothM;
+    }
+  }
+  static unsigned long lastRateMs = 0, lastRmcCount = 0;
+  if (now - lastRateMs >= 1000) {
+    gpsRateHz = (rmcCount - lastRmcCount) * 1000.0f / (now - lastRateMs);
+    lastRmcCount = rmcCount;
+    lastRateMs = now;
   }
   if (now - lastNumber >= 250) {
     lastNumber = now;
@@ -1186,7 +1409,9 @@ void loop() {
 
   backgroundsUpToDate();
   if (settingsOpen) drawSettings();
-  else if (layoutDigits) drawDigits();
+  else if (infoOpen) drawInfo();
+  else if (layout == 1) drawDigits();
+  else if (layout == 2) drawSpeedTest();
   else drawGauge();
   drawToast();
   pushFrame();

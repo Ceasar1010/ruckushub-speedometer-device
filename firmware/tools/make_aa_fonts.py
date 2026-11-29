@@ -18,8 +18,8 @@ VALUE_CHARS = " %-.0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 # name, weight file, size in px (same as the simulator's canvas sizes), characters
 FONTS = [
-    ("AA_SPEED", "Bold", 172, "-0123456789"),   # big speed number
-    ("AA_HUGE", "Bold", 250, "-0123456789"),    # Digits layout
+    ("AA_SPEED", "Bold", 172, "-.0123456789"),   # big speed number
+    ("AA_HUGE", "Bold", 250, "-.0123456789"),    # Digits layout
     ("AA_VAL120", "Bold", 120, VALUE_CHARS),     # settings values
     ("AA_VAL100", "Bold", 100, VALUE_CHARS),
     ("AA_VAL80", "Bold", 80, VALUE_CHARS),

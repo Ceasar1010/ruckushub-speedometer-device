@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased (develop, firmware 0.2.0-dev)
+
+- **Speed Test layout** (Layout: Dial → Digits → Speed Test): speed to two decimals
+  (##.##) straight from each 10 Hz GPS reading, and a MAX ##.## that a single-reading
+  spike can't set (middle of the last three readings). **Double-tap** to reset MAX.
+- **Info screens:** swipe left from the speedometer (no hold). Swipe between pages;
+  swipe right from the first page goes back. Current speed shown at the bottom.
+  - **Trip:** distance, moving time, average moving speed, max speed, elevation climbed.
+    Hold 2 s to reset the trip.
+  - **Performance:** best and last 0–30 / 0–60 mph (0–50 / 0–100 km/h), timed
+    automatically from a stop (stop 1 s, then go); all-time max.
+  - **GPS & device:** satellites and fix, update rate and HDOP, heading, GPS clock (UTC),
+    battery voltage and %, firmware version.
+- "Stop to open settings" only appears when you hold the screen while moving, so swiping
+  to the info screens while riding doesn't trigger it.
+
 ## v0.1.0-pre.1 — first pre-release (29 Nov 2026)
 
 Branch `release/v0.1.0-pre`, tag `v0.1.0-pre.1`. Build guide:
