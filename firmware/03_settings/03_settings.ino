@@ -449,14 +449,28 @@ void backgroundsUpToDate() {
 // =====================================================================
 // Touch (FT3168 on I2C)
 // =====================================================================
-bool readTouch(int &x, int &y) {
+// Touch statistics for the Serial Monitor (reset every 5 s)
+unsigned long touchReads = 0, touchFinger = 0, touchErrors = 0;
+
+// Reads one register block the same way Waveshare's driver does (address, then data).
+bool touchReadRegs(uint8_t reg, uint8_t *buf, uint8_t len) {
   Wire.beginTransmission(TOUCH_ADDR);
-  Wire.write(0x02);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(TOUCH_ADDR, 5) != 5) return false;
-  uint8_t n = Wire.read();
-  uint8_t b0 = Wire.read(), b1 = Wire.read(), b2 = Wire.read(), b3 = Wire.read();
+  Wire.write(reg);
+  if (Wire.endTransmission(true) != 0) return false;
+  if (Wire.requestFrom((uint8_t)TOUCH_ADDR, len) != len) return false;
+  for (int i = 0; i < len; i++) buf[i] = Wire.read();
+  return true;
+}
+
+bool readTouch(int &x, int &y) {
+  touchReads++;
+  uint8_t n;
+  if (!touchReadRegs(0x02, &n, 1)) { touchErrors++; return false; }
   if ((n & 0x0F) == 0) return false;
+  uint8_t b[4];
+  if (!touchReadRegs(0x03, b, 4)) { touchErrors++; return false; }
+  touchFinger++;
+  uint8_t b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
   int px = ((b0 & 0x0F) << 8) | b1;
   int py = ((b2 & 0x0F) << 8) | b3;
   // The touch layer reports in the panel's own direction; turn it like the picture.
@@ -522,9 +536,14 @@ void pageHoldDone(int p) {
 }
 
 void handleTouch() {
-  int x, y;
+  int x = lastX, y = startY;
+  static int missed = 0;
   bool down = readTouch(x, y);
   unsigned long now = millis();
+  // The touch chip sometimes skips a reading while the finger is still down.
+  // Only count it as lifted after 4 empty readings in a row (about 0.1 s).
+  if (down) missed = 0;
+  else if (pressed && ++missed < 4) { down = true; x = lastX; y = startY; }
   if (down && !pressed) {                                   // finger down
     pressed = true; used = false;
     startX = lastX = x; startY = y; pressMs = now; lastTouchMs = now;
@@ -766,7 +785,7 @@ void setup() {
   centerText("Speedometer", C, C + 48, u8g2_font_helvB24_tr, col.label);
   pushFrame();
 
-  Wire.begin(TOUCH_SDA, TOUCH_SCL, 400000);
+  Wire.begin(TOUCH_SDA, TOUCH_SCL, 300000);  // same speed as Waveshare's driver
   Wire.beginTransmission(TOUCH_ADDR);   // touch controller to normal mode
   Wire.write(0x00);
   Wire.write(0x00);
@@ -869,9 +888,10 @@ void loop() {
   frames++;
 
   if (now - lastReport >= 5000) {
-    Serial.printf("%.0f frames/s | fix %s | sats %d | %.1f mph | battery %.2f V (%d%%)\n",
+    Serial.printf("%.0f frames/s | fix %s | sats %d | %.1f mph | battery %.2f V (%d%%) | touch: %lu with finger, %lu errors of %lu reads\n",
                   frames * 1000.0f / (now - lastReport), haveFix ? "yes" : "no", satellites, gpsMph,
-                  batteryV, batteryPercent(batteryV));
+                  batteryV, batteryPercent(batteryV), touchFinger, touchErrors, touchReads);
+    touchReads = touchFinger = touchErrors = 0;
     frames = 0;
     lastReport = now;
   }
