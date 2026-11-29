@@ -285,6 +285,14 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
   up). Limits: a few seconds' delay; if the battery is already full the charger may not
   raise the voltage, so press BOOT instead. BOOT always works. The charging icon also comes
   from the battery voltage trend.
+- **Battery % (fixed 29 Nov 2026, develop):** the owner saw it reach 95 % "pretty fast" on
+  the charger. Cause: % came from the voltage, and the charger lifts the voltage about
+  0.1 V, so a half-full battery read nearly full. Now charging is detected from the voltage
+  (jump up / drop / steady rise over 5 min), 0.1 V is taken off while charging, 100 % only
+  after 20 min at 4.17 V+, and a standard LiPo table is used. It's still an estimate: the
+  truest number is after a couple of minutes unplugged. To check: a multimeter on the BAT
+  pin vs the voltage on the Power page; if they differ, set `BAT_CAL` = meter ÷ shown.
+  A full charge of the 1000 mAh cell should take roughly 2–3 hours.
 - If that proves unreliable, the fix is the 2-resistor divider from VBUS into a GPIO
   between 0 and 21 (IO16 is next to GND on the header):
 

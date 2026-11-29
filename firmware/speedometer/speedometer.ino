@@ -386,18 +386,71 @@ void applyBrightness() {
 // =====================================================================
 // Battery and power
 // =====================================================================
+// If a multimeter on the BAT pin reads differently from the voltage on the Power page,
+// set this to (multimeter volts / shown volts), e.g. 1.012.
+#define BAT_CAL 1.000f
+
 float readBattery() {
   uint32_t sum = 0;
-  for (int i = 0; i < 8; i++) sum += analogReadMilliVolts(BAT_ADC_PIN);
-  return sum / 8.0f * 3.0f / 1000.0f;
+  for (int i = 0; i < 16; i++) sum += analogReadMilliVolts(BAT_ADC_PIN);
+  return sum / 16.0f * 3.0f / 1000.0f * BAT_CAL;
 }
-int batteryPercent(float v) {
-  const float V[] = {3.30, 3.60, 3.70, 3.75, 3.80, 3.90, 4.00, 4.10, 4.20};
-  const float P[] = {0, 5, 20, 35, 50, 65, 80, 92, 100};
+
+// Typical single-cell LiPo resting voltage -> charge left.
+int ocvPercent(float v) {
+  static const float V[] = {3.30, 3.50, 3.60, 3.68, 3.71, 3.73, 3.75, 3.77, 3.79, 3.80, 3.82,
+                            3.84, 3.85, 3.87, 3.91, 3.95, 3.98, 4.02, 4.08, 4.11, 4.15, 4.20};
+  static const float P[] = {0, 3, 6, 10, 15, 20, 25, 30, 35, 40, 45,
+                            50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100};
+  const int N = sizeof(V) / sizeof(V[0]);
   if (v <= V[0]) return 0;
-  for (int i = 1; i < 9; i++)
+  for (int i = 1; i < N; i++)
     if (v <= V[i]) return (int)(P[i - 1] + (P[i] - P[i - 1]) * (v - V[i - 1]) / (V[i] - V[i - 1]));
   return 100;
+}
+
+// ---- Battery state shown on screen ----
+// The board can't tell us when it's charging, so it's worked out from the voltage:
+// plugging in makes it jump up, unplugging makes it drop, and a slow steady rise also
+// means charging. While charging the voltage reads about 0.1 V high, so that is taken
+// off, and 100 % is only shown after it has sat at full voltage for 20 minutes.
+bool charging = false;
+bool bootCharging = false;          // woke up because USB was plugged in
+float batteryPctF = -1;             // smoothed percentage
+int batteryPct = 50;
+unsigned long fullSince = 0;
+float minuteV[6] = {0, 0, 0, 0, 0, 0};
+int minuteIdx = 0, minuteCount = 0;
+
+void updateBattery(float v, float prevV, unsigned long now) {
+  static unsigned long lastMinute = 0;
+  if (prevV > 0) {
+    float step = v - prevV;
+    if (step > 0.05f) charging = true;           // just plugged in
+    if (step < -0.05f) { charging = false; fullSince = 0; }   // just unplugged
+  }
+  if (now - lastMinute >= 60000 || lastMinute == 0) {         // slow trend over 5 minutes
+    lastMinute = now;
+    minuteV[minuteIdx] = v;
+    minuteIdx = (minuteIdx + 1) % 6;
+    if (minuteCount < 6) minuteCount++;
+    if (minuteCount == 6) {
+      float oldest = minuteV[minuteIdx];
+      if (!charging && v - oldest > 0.03f) charging = true;
+      if (charging && v - oldest < -0.03f) { charging = false; fullSince = 0; }
+    }
+  }
+  int target;
+  if (charging) {
+    if (v >= 4.17f) { if (!fullSince) fullSince = now; } else fullSince = 0;
+    bool full = fullSince && now - fullSince > 20UL * 60UL * 1000UL;
+    target = full ? 100 : min(99, ocvPercent(v - 0.10f));
+  } else {
+    target = ocvPercent(v + 0.03f);              // small allowance for the load while running
+  }
+  if (batteryPctF < 0) batteryPctF = target;
+  else batteryPctF += (target - batteryPctF) * 0.15f;   // no jumping around
+  batteryPct = (int)roundf(batteryPctF);
 }
 
 // Kept through deep sleep: battery voltage while off, to notice USB being plugged in
@@ -419,6 +472,7 @@ void checkWakeReason() {
   if (offBatteryV == 0) {
     offBatteryV = v;                                // first check: remember the resting voltage
   } else if (v > offBatteryV + 0.06f) {
+    bootCharging = true;
     return;                                         // voltage jumped: USB was plugged in
   } else if (v < offBatteryV) {
     offBatteryV = v;                                // follow slow discharge
@@ -915,8 +969,8 @@ void ring(int r, float frac, uint16_t c, int w) {
 }
 
 void drawBattery(int cx, int y) {
-  int pct = batteryPercent(batteryV);
-  uint16_t c = pct <= 10 ? col.z2 : pct <= 20 ? col.warn : col.sub;
+  int pct = batteryPct;
+  uint16_t c = pct <= 10 && !charging ? col.z2 : pct <= 20 && !charging ? col.warn : col.sub;
   char buf[8];
   snprintf(buf, sizeof(buf), "%d%%", pct);
   int tw = textWidth(buf, AA_24);
@@ -925,6 +979,15 @@ void drawBattery(int cx, int y) {
   gfx->drawRect(x0 + 1, y - 13, 26, 12, c);
   gfx->fillRect(x0 + 28, y - 10, 3, 6, c);
   gfx->fillRect(x0 + 3, y - 11, max(1, 22 * pct / 100), 8, c);
+  if (charging) {   // lightning bolt cut out of the battery (same shape as the simulator)
+    uint16_t k = col.light ? C565(0xffffff) : C565(0x000000);
+    int ax = x0 + 16, ay = y - 15, bx = x0 + 10, by = y - 6, cx2 = x0 + 14, cy = y - 6;
+    int dx = x0 + 12, dy = y + 1, ex = x0 + 19, ey = y - 9, fx = x0 + 15, fy = y - 9;
+    gfx->fillTriangle(ax, ay, bx, by, cx2, cy, k);
+    gfx->fillTriangle(ax, ay, cx2, cy, fx, fy, k);
+    gfx->fillTriangle(cx2, cy, dx, dy, ex, ey, k);
+    gfx->fillTriangle(cx2, cy, ex, ey, fx, fy, k);
+  }
   leftText(buf, x0 + 38, y, AA_24, c);
 }
 
@@ -1087,7 +1150,7 @@ void drawInfo() {
     if (courseDeg >= 0) snprintf(c, sizeof(c), "%s  %d", compass(courseDeg), (int)roundf(courseDeg));
     else snprintf(c, sizeof(c), "--");
     snprintf(d, sizeof(d), "%s UTC", utcText);
-    snprintf(e, sizeof(e), "%.2f V  %d%%", batteryV, batteryPercent(batteryV));
+    snprintf(e, sizeof(e), "%.2f V  %d%%", batteryV, batteryPct);
     infoRow("Satellites", a, Y0);
     infoRow("GPS", b, Y0 + DY);
     infoRow("Heading", c, Y0 + 2 * DY);
@@ -1155,7 +1218,7 @@ void pageText(int p, char *val, char *sub, char *hint) {
       if (themeChoice == THEME_AUTO) { strcpy(val, "AUTO"); sprintf(sub, "Now: %s", THEMES[activeTheme()].name); }
       else { strcpy(val, THEMES[themeChoice].name); for (char *q = val; *q; q++) *q = toupper(*q); }
       break;
-    case 7: sprintf(val, "%d%%", batteryPercent(batteryV)); sprintf(sub, "Battery %.2f V", batteryV); strcpy(hint, "Hold 2 s to turn off"); break;
+    case 7: sprintf(val, "%d%%", batteryPct); sprintf(sub, "%s  %.2f V", charging ? (batteryPct >= 100 ? "Charged" : "Charging") : "On battery", batteryV); strcpy(hint, "Hold 2 s to turn off"); break;
   }
 }
 
@@ -1307,6 +1370,8 @@ void setup() {
   Wire.endTransmission();
 
   batteryV = readBattery();
+  charging = bootCharging;
+  updateBattery(batteryV, 0, millis());
 
   // Wake the GPS if it was asleep (any byte on its RX line), then find it
   GPS.setRxBufferSize(2048);
@@ -1383,9 +1448,11 @@ void loop() {
   // Battery: warn at about 10 %, turn off when empty (below 3.45 V for 10 s)
   if (now - lastBattery >= 2000) {
     lastBattery = now;
+    float prevV = batteryV;
     batteryV = readBattery();
+    updateBattery(batteryV, prevV, now);
     if (brightness == 0) applyBrightness();   // Auto follows the time of day
-    int pct = batteryPercent(batteryV);
+    int pct = batteryPct;
     if (pct > 12) lowWarned = false;
     if (pct <= 10 && !lowWarned) { lowWarned = true; toast("Battery low", 2500); }
     if (batteryV < 3.45f) {
@@ -1420,7 +1487,7 @@ void loop() {
   if (now - lastReport >= 5000) {
     Serial.printf("%.0f frames/s | fix %s | sats %d | %.1f mph | battery %.2f V (%d%%) | touch: %lu with finger, %lu errors of %lu reads\n",
                   frames * 1000.0f / (now - lastReport), haveFix ? "yes" : "no", satellites, gpsMph,
-                  batteryV, batteryPercent(batteryV), touchFinger, touchErrors, touchReads);
+                  batteryV, batteryPct, touchFinger, touchErrors, touchReads);
     touchReads = touchFinger = touchErrors = 0;
     int pf; float pms; int temiss;
     display_stats(&pf, &pms, &temiss);

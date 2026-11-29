@@ -15,6 +15,14 @@
     battery voltage and %, firmware version.
 - "Stop to open settings" only appears when you hold the screen while moving, so swiping
   to the info screens while riding doesn't trigger it.
+- **Battery % is more honest.** It used to read the charging voltage as if the battery were
+  resting, so it showed about 95 % when the battery was only around half charged. Now:
+  a proper LiPo voltage table; charging is detected (voltage jumps up when plugged in,
+  drops when unplugged, or rises steadily) and shows the lightning bolt; while charging
+  about 0.1 V is taken off before working out %, it stops at 99 % until the battery has
+  sat at full voltage for 20 minutes, and the number moves smoothly. The Power page says
+  "Charging", "Charged" or "On battery" with the voltage. `BAT_CAL` in the code can correct
+  the voltage reading against a multimeter.
 
 ## v0.1.0-pre.1 — first pre-release (29 Nov 2026)
 
