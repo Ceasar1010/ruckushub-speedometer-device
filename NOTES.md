@@ -339,7 +339,8 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 ### Settings screen
 - Open: **press and hold the screen 2 s while stopped** (< 3 mph). A white ring fills.
   Moving: shows "Stop to open settings".
-- **Swipe left/right** between pages; dots at the top.
+- **Swipe left/right** between pages; dots at the top. Pages **wrap around** (back from
+  Units goes to Power, forward from Power goes to Units).
 - Pages: **Units** (tap: MPH / KM/H) · **Gauge top speed** (tap: 40, 60, 80, 100, 120, 160,
   Auto; Auto picks the next scale above the all-time max × 1.15, 60 if none yet) ·
   **Trip max** (hold the Reset button 1.5 s, red ring fills) · **Brightness** (tap: Auto, Low,

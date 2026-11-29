@@ -551,8 +551,15 @@ void handleTouch() {
     pressed = false; lastTouchMs = now;
     if (settingsOpen && !used) {
       int dx = lastX - startX;
-      if (dx < -60 && page < PAGES - 1) page++;
-      else if (dx > 60 && page > 0) page--;
+      // Swipe pages; they wrap around (Units <-> Power). When wrapping, start the
+      // slide from just beyond the end so it still moves the way the finger did.
+      if (dx < -60) {
+        if (page < PAGES - 1) page++;
+        else { page = 0; viewX = -S - dx; }
+      } else if (dx > 60) {
+        if (page > 0) page--;
+        else { page = PAGES - 1; viewX = PAGES * (float)S - dx; }
+      }
       else if (abs(dx) < 12 && now - pressMs < 500) pageTap(page);
     }
     dragX = 0;

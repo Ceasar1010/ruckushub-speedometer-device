@@ -290,8 +290,8 @@ function release(){
   if(!pr.down)return;pr.down=false;ui.lastTouch=st.t;
   if(ui.open&&!pr.used){
     const dx=pr.dx;ui.drag=0;
-    if(dx<-60&&ui.page<PAGES.length-1)ui.page++;
-    else if(dx>60&&ui.page>0)ui.page--;
+    if(dx<-60){if(ui.page<PAGES.length-1)ui.page++;else{ui.page=0;ui.view=-S-dx}}
+    else if(dx>60){if(ui.page>0)ui.page--;else{ui.page=PAGES.length-1;ui.view=PAGES.length*S-dx}}
     else if(Math.abs(dx)<12&&st.t-pr.t0<.5&&PAGES[ui.page].tap)PAGES[ui.page].tap();
   }
   pr.hold=null;ui.drag=0;
