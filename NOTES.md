@@ -474,6 +474,13 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   few seconds (so the 3 s smoothing is needed). **Battery 4.15 V** on USB (reading on
   GPIO4 × 3 works).
 
+- **29 Nov 2026, test 2 (`firmware/02_screen_test`): works.** Switched to ESP32 package
+  3.3.12 (Waveshare's tested version), installed "GFX Library for Arduino" and "U8g2".
+  The gauge from the simulator shows on the real screen with live GPS: fix, 12 satellites,
+  elevation. (Upload hiccup: "COM9 busy" = the Serial Monitor holding the port; close it
+  before uploading.) Still to confirm: frames per second, GPS updates per second (10 Hz
+  command), which screen chip, and whether the picture's rotation is right.
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
