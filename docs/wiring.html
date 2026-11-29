@@ -45,13 +45,13 @@ ol li{margin-bottom:9px}
 
 <div class="band">
   <h1>Speedometer wiring</h1>
-  <p class="sub">How the board, GPS and battery connect. Power comes only through the board's USB-C port, so nothing is wired to the bike. The board is drawn from the back, the same way as Waveshare's pinout picture.</p>
+  <p class="sub">How the board, GPS and battery connect, and the order to do it in. Power comes only through the board's USB-C port, so nothing is wired to the bike. The board is drawn from the back, the same way as Waveshare's pinout picture.</p>
 
   <div class="scroll" role="img" aria-label="Wiring diagram">
   <svg viewBox="0 0 1060 730" xmlns="http://www.w3.org/2000/svg">
-    <!-- 5 V loop to GPS VCC (drawn first, behind) -->
-    <path class="w" style="stroke:var(--v5)" d="M1010 360 H1040 V22 H215 V330"/>
-    <text x="620" y="16" class="p" text-anchor="middle" style="fill:var(--v5)">5 V to GPS pin 5 (VCC)</text>
+    <!-- Battery + loop to GPS VCC (drawn first, behind) -->
+    <path class="w" style="stroke:var(--v12)" d="M1010 360 H1040 V22 H215 V320 H230"/>
+    <text x="620" y="16" class="p" text-anchor="middle" style="fill:var(--v12)">Battery + (BAT pin) to GPS pad V</text>
 
     <!-- Battery -->
     <rect class="box" x="290" y="40" width="190" height="56" rx="8"/>
@@ -78,28 +78,30 @@ ol li{margin-bottom:9px}
     <circle class="dot" cx="350" cy="150" r="6" style="fill:var(--v5)"/>
     <circle class="dot" cx="400" cy="150" r="6" style="fill:var(--gnd)"/>
 
-    <!-- Left header -->
-    <rect class="box" x="230" y="300" width="100" height="120" rx="6"/>
-    <text x="288" y="294" class="s" text-anchor="middle">BAT/VBUS header</text>
-    <text x="244" y="336" class="p">VBUS (5V)</text>
-    <text x="244" y="366" class="p">GPIO ?</text>
-    <text x="244" y="396" class="p">GND</text>
-    <path d="M330 360 H370" style="stroke:var(--boardedge);stroke-width:1.5;stroke-dasharray:3 3"/>
+    <!-- Header (BAT/VBUS side) -->
+    <rect class="box" x="230" y="296" width="100" height="134" rx="6"/>
+    <text x="288" y="288" class="s" text-anchor="middle">BAT/VBUS header</text>
+    <text x="246" y="326" class="p">BAT</text>
+    <text x="246" y="356" class="p">VBUS</text>
+    <text x="246" y="386" class="p">GND</text>
+    <text x="246" y="416" class="p">IO16</text>
+    <path d="M330 362 H370" style="stroke:var(--boardedge);stroke-width:1.5;stroke-dasharray:3 3"/>
 
-    <!-- USB sense divider -->
-    <rect class="box" x="70" y="300" width="120" height="120" rx="6"/>
-    <text x="130" y="292" class="s" text-anchor="middle">USB-sense divider</text>
-    <path d="M150 330 V340 l-7 4 l14 6 l-14 6 l14 6 l-7 4 V360 M150 360 V368 l-7 4 l14 6 l-14 6 l14 6 l-7 4 V390" style="fill:none;stroke:var(--ink);stroke-width:2"/>
-    <text x="136" y="352" class="s" text-anchor="end">100 kΩ</text>
-    <text x="136" y="382" class="s" text-anchor="end">100 kΩ</text>
-    <path class="w" style="stroke:var(--v5)" d="M150 330 H230"/>
-    <path class="w" style="stroke:var(--sense)" d="M150 360 H230"/>
-    <path class="w" style="stroke:var(--gnd)" d="M150 390 H230"/>
-    <circle cx="150" cy="360" r="4" style="fill:var(--sense)"/>
-    <circle cx="215" cy="330" r="6" style="fill:var(--v5)"/>
-    <circle class="dot" cx="230" cy="330" r="6" style="fill:var(--v5)"/>
-    <circle class="dot" cx="230" cy="360" r="6" style="fill:var(--sense)"/>
-    <circle class="dot" cx="230" cy="390" r="6" style="fill:var(--gnd)"/>
+    <!-- USB-sense divider -->
+    <rect class="box" x="70" y="316" width="140" height="124" rx="6"/>
+    <text x="140" y="308" class="s" text-anchor="middle">USB-sense divider</text>
+    <path class="w" style="stroke:var(--v5)" d="M230 350 H130 V352"/>
+    <path d="M130 352 l-7 3 l14 5 l-14 5 l14 5 l-7 3 V380" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+    <text x="118" y="371" class="s" text-anchor="end">100 kΩ</text>
+    <path class="w" style="stroke:var(--gnd)" d="M230 380 H200"/>
+    <path d="M200 380 l-3 -7 l-5 14 l-5 -14 l-5 14 l-5 -14 l-3 7 H130" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+    <text x="164" y="404" class="s" text-anchor="middle">100 kΩ</text>
+    <path class="w" style="stroke:var(--sense)" d="M130 380 V410 H230"/>
+    <circle cx="130" cy="380" r="5" style="fill:var(--sense)"/>
+    <circle class="dot" cx="230" cy="320" r="6" style="fill:var(--v12)"/>
+    <circle class="dot" cx="230" cy="350" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="230" cy="380" r="6" style="fill:var(--gnd)"/>
+    <circle class="dot" cx="230" cy="410" r="6" style="fill:var(--sense)"/>
 
     <!-- I2C (later) -->
     <rect x="292" y="520" width="118" height="44" rx="6" style="fill:none;stroke:var(--edge);stroke-width:1.5;stroke-dasharray:5 4"/>
@@ -139,7 +141,7 @@ ol li{margin-bottom:9px}
     <circle class="dot" cx="840" cy="270" r="6" style="fill:var(--gnd)"/>
     <circle class="dot" cx="840" cy="300" r="6" style="fill:var(--tx)"/>
     <circle class="dot" cx="840" cy="330" r="6" style="fill:var(--rx)"/>
-    <circle class="dot" cx="1010" cy="360" r="6" style="fill:var(--v5)"/>
+    <circle class="dot" cx="1010" cy="360" r="6" style="fill:var(--v12)"/>
     <circle class="dot" cx="760" cy="550" r="6" style="fill:var(--gnd)"/>
     <circle class="dot" cx="760" cy="600" r="6" style="fill:var(--rx)"/>
     <circle class="dot" cx="760" cy="625" r="6" style="fill:var(--tx)"/>
@@ -152,7 +154,8 @@ ol li{margin-bottom:9px}
   </div>
   <p class="hint">On a phone, slide the diagram sideways. Pin order on the board's plugs: go by the labels printed on the board.</p>
   <ul class="legend">
-        <li><i style="background:var(--v5)"></i>5 V / battery +</li>
+        <li><i style="background:var(--v12)"></i>Battery + (BAT pin)</li>
+    <li><i style="background:var(--v5)"></i>USB 5 V (VBUS) / battery red +</li>
     <li><i style="background:var(--gnd)"></i>Ground</li>
     <li><i style="background:var(--tx)"></i>GPS TX → board RXD</li>
     <li><i style="background:var(--rx)"></i>Board TXD → GPS RX</li>
@@ -168,13 +171,13 @@ ol li{margin-bottom:9px}
           <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>USB-C cable</b></td><td data-l="To">Board USB-C</td><td data-l="Notes">From the bike's USB socket, a charger or a power bank</td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Battery red +</b></td><td data-l="To">BAT plug +</td><td data-l="Notes">Check polarity first</td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Battery black −</b></td><td data-l="To">BAT plug −</td><td data-l="Notes"></td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>GPS pin 5 VCC</b></td><td data-l="To">Header VBUS</td><td data-l="Notes">Not 3V3: the GPS needs 3.6–5.5 V</td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>GPS pin 2 GND</b></td><td data-l="To">UART plug GND</td><td data-l="Notes"></td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--tx)"></span><b>GPS pin 3 TX</b></td><td data-l="To">UART plug RXD</td><td data-l="Notes">Crossed: TX goes to RX</td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--rx)"></span><b>GPS pin 4 RX</b></td><td data-l="To">UART plug TXD</td><td data-l="Notes">Crossed: RX goes to TX</td></tr>
-          <tr><td data-l="From"><b>GPS pins 1, 6</b></td><td data-l="To">Nothing</td><td data-l="Notes">Compass; tape the ends</td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Header VBUS</b></td><td data-l="To">Divider top (100 kΩ)</td><td data-l="Notes">Same pin as GPS VCC</td></tr>
-          <tr><td data-l="From"><span class="sw" style="background:var(--sense)"></span><b>Divider middle</b></td><td data-l="To">Header GPIO ?</td><td data-l="Notes">One of IO1, 2, 3, 5, 6, 7, 16, 17</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v12)"></span><b>GPS pad V (VCC)</b></td><td data-l="To">Header BAT</td><td data-l="Notes">Battery voltage, on with or without USB. Not 3V3 (too low) and not VBUS (off when unplugged)</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>GPS pad G (GND)</b></td><td data-l="To">UART plug GND</td><td data-l="Notes"></td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--tx)"></span><b>GPS pad T (TX)</b></td><td data-l="To">UART plug RXD</td><td data-l="Notes">Crossed: TX goes to RX</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--rx)"></span><b>GPS pad R (RX)</b></td><td data-l="To">UART plug TXD</td><td data-l="Notes">Crossed: RX goes to TX</td></tr>
+          <tr><td data-l="From"><b>GPS pads C, D</b></td><td data-l="To">Nothing</td><td data-l="Notes">Compass; tape the ends</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--v5)"></span><b>Header VBUS</b></td><td data-l="To">Divider top (100 kΩ)</td><td data-l="Notes">Tells the code when USB is plugged in</td></tr>
+          <tr><td data-l="From"><span class="sw" style="background:var(--sense)"></span><b>Divider middle</b></td><td data-l="To">Header IO16</td><td data-l="Notes">Next to GND on the header</td></tr>
           <tr><td data-l="From"><span class="sw" style="background:var(--gnd)"></span><b>Divider bottom (100 kΩ)</b></td><td data-l="To">Header GND</td><td data-l="Notes"></td></tr>
         </tbody>
       </table>
@@ -183,13 +186,41 @@ ol li{margin-bottom:9px}
       <h2>Before the first power-up</h2>
       <ol>
         <li><span class="warn">Battery polarity:</span> line up the red wire with the + printed by the BAT plug. Reversed, it can destroy the board.</li>
-        <li><b>VBUS pin:</b> with a multimeter, check it reads about 5 V on USB and about 0 V on battery alone. The auto-off depends on it.</li>
-        <li><b>GPS TX voltage:</b> power the GPS at 5 V on its own and measure TX to GND. It should be about 3.3 V or less before it goes to the board.</li>
+        <li><b>BAT and VBUS pins:</b> with a multimeter, BAT should read the battery voltage (3.7–4.2 V) with or without USB; VBUS about 5 V on USB and about 0 V unplugged.</li>
+        <li><b>GPS TX voltage:</b> with the GPS powered, measure pad T to G. It should be about 3.3 V or less before it goes to the board.</li>
         <li><b>UART plug pin order</b> (from the board): GND, 3V3, TXD, RXD from the latch end. Still go by the printed labels, not wire colours.</li>
-        <li><b>GPIO ? for USB sense:</b> we pick the exact pin when writing the code; any of the listed ones works.</li>
+        <li><b>Battery drain:</b> the GPS sits on the battery even when the speedometer is off. The code puts it to sleep at power-off; if a fully charged battery is flat after a few days off, tell me.</li>
         <li><b>Joins:</b> solder and heat-shrink them. Twisted wires shake loose on a bike. On the GPS, solder straight to the pads marked V, G, T, R next to its plug.</li>
-        <li><b>USB source:</b> a bike USB socket that switches off with the key makes the speedometer sleep when you park. A power bank or always-on socket keeps it awake until you unplug it.</li>
+        <li><b>USB source:</b> any 5 V USB socket, charger or power bank. Unplugged, the speedometer keeps running on its battery; turn it off on the settings Power page.</li>
       </ol>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>Step by step</h2>
+      <ol>
+        <li><b>Header connector.</b> The BAT/VBUS header is a 1.27 mm female socket. Its outer row starts <b>BAT, VBUS, GND, IO16</b>, four pins in a row. Solder four wires to a short piece of <b>1.27 mm male pin header</b> (double row, to line up), so it plugs into those four.</li>
+        <li><b>USB-sense divider.</b> On the VBUS wire, solder a 100 kΩ resistor; on the GND wire, another 100 kΩ. Join the free ends of both resistors to the IO16 wire. Heat-shrink everything.</li>
+        <li><b>GPS cable.</b> Take one of the 4-pin cables that came with the board and plug it into the UART plug. Note which wire colour sits at each label (GND, 3V3, TXD, RXD), then unplug it and cut off the far end.</li>
+        <li><b>Solder to the GPS pads</b> (antenna side facing away from you, pads beside the 6-pin plug): cable's GND to <b>G</b>, cable's TXD to <b>R</b>, cable's RXD to <b>T</b>. Insulate the cable's 3V3 wire; it isn't used.</li>
+        <li><b>GPS power.</b> A wire from pad <b>V</b> to the header's <b>BAT</b> wire. Leave pads C and D empty.</li>
+        <li><b>Check before power:</b> no bare wire touching another; G, T, R, V on the right pads.</li>
+        <li><b>Battery.</b> Check polarity (red to +) and plug the battery in. The GPS runs from the battery pin, so it needs the battery connected.</li>
+        <li><b>First power-up:</b> plug USB into a computer. The board's PWR light comes on and CHG shows charging; the GPS's blue TX light should blink about once a second. Near a window, the red PPS light starts flashing when it has a fix.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Parts and tools</h2>
+      <ul>
+        <li>1.27 mm pitch male pin header, double row (a few cm)</li>
+        <li>2 × 100 kΩ resistors</li>
+        <li>Thin silicone wire (about 26–28 AWG), heat-shrink tube</li>
+        <li>The 4-pin cable that came with the board</li>
+        <li>Soldering iron, solder, multimeter</li>
+        <li>A USB-C cable and a computer (for the software next)</li>
+      </ul>
+      <p class="hint">The divider is only needed for the charging icon and for waking when USB is plugged in. The speedometer works without it for first tests.</p>
     </div>
   </div>
 </div>

@@ -77,13 +77,13 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       </div>
 
       <div class="row">
-        <div class="lab"><span>USB power (ignition)</span></div>
+        <div class="lab"><span>USB power</span><output id="battOut">Battery 80 %</output></div>
         <div class="seg" role="group" aria-label="USB power">
-          <button aria-pressed="true" data-usb="on">Key on</button>
-          <button aria-pressed="false" data-usb="off">Key off</button>
-          <button class="btn" id="crank">Engine crank blip</button>
+          <button aria-pressed="true" data-usb="on">Plugged in</button>
+          <button aria-pressed="false" data-usb="off">Unplugged</button>
+          <button class="btn" id="wake">Press BOOT</button>
         </div>
-        <p class="hint">Key off shuts down after 3 s on battery. A blip shorter than that is ignored.</p>
+        <p class="hint">Unplugged, it keeps running on the battery (sped up here: 1 % every 2 s). Turn it off in settings, Power page. Press BOOT or plug in USB to turn it on.</p>
       </div>
 
       <div class="row">
@@ -137,7 +137,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <div class="notes">
     <div><h2>Arc vs number</h2><p>The arc eases toward each GPS reading every frame. The big number changes only 4 times a second so it can be read at a glance.</p></div>
     <div><h2>Stopped is zero</h2><p>Readings under 1 mph show as 0, because GPS drifts slightly when you are standing still.</p></div>
-    <div><h2>Shutdown</h2><p>Key off starts a 3 s countdown, saves the trip, then the screen goes black (deep sleep). Key on boots it again.</p></div>
+    <div><h2>Power</h2><p>USB charges the battery; unplugged, it keeps running. Settings, Power page: hold Off for 2 s to save the trip and turn off. Press BOOT or plug in USB to turn on. At 10 % it warns; when the battery is empty it saves and turns off by itself.</p></div>
     <div><h2>Settings</h2><p>Hold the screen 2 s while stopped. Swipe between Units, Gauge top speed, Trip max and Brightness. It closes after 10 s untouched, or as soon as you move.</p></div>
     <div><h2>Elevation</h2><p>From the GPS. Its height reading wobbles by several metres, so the screen shows a 3 s smoothed value, rounded to 10 ft (or 3 m). The simulated ride rolls over hills as you go.</p></div>
     <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off. White, Yellow and Hi-Viz use the most.</p></div>
@@ -151,7 +151,7 @@ const S=466,C=S/2,cv=document.getElementById('scr'),g=cv.getContext('2d');
 const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=S*dpr;cv.height=S*dpr;g.scale(dpr,dpr);
 const $=id=>document.getElementById(id);
 const st={mode:'ride',trueMph:0,gpsMph:0,shown:0,numShown:0,fix:true,sats:11,unit:'mph',max:100,tripMax:0,
-  usb:true,power:'on',offAt:0,bootAt:0,t:0,lastGps:0,lastNum:0,fixAt:0,allMax:0,bright:'auto',theme:'black',night:false,dist:0,gpsAlt:0,altNoise:0,altShown:null,altNum:null,showAlt:true};
+  usb:true,power:'on',offAt:0,bootAt:0,t:0,lastGps:0,lastNum:0,fixAt:0,allMax:0,bright:'auto',theme:'black',night:false,batt:80,lowWarned:false,offMsg:'Saving trip…',dist:0,gpsAlt:0,altNoise:0,altShown:null,altNum:null,showAlt:true};
 const K=()=>st.unit==='mph'?1:1.609344;
 const SCALES=[40,60,80,100,120,160];
 const terrain=d=>366+28*Math.sin(d/900)+11*Math.sin(d/260+1);   // road height in metres along the route
@@ -194,7 +194,7 @@ document.querySelectorAll('[data-tod]').forEach(b=>b.onclick=()=>{st.night=b.dat
 document.querySelectorAll('[data-max]').forEach(b=>b.onclick=()=>{st.max=b.dataset.max==='auto'?'auto':+b.dataset.max;setPressed('data-max',st.max)});
 $('park').onclick=()=>{st.mode='manual';st.trueMph=0;syncSlider();$('mode').textContent='Parked: hold the screen to open settings'};
 document.querySelectorAll('[data-usb]').forEach(b=>b.onclick=()=>setUsb(b.dataset.usb==='on'));
-$('crank').onclick=()=>{setUsb(false);setTimeout(()=>setUsb(true),900)};
+$('wake').onclick=()=>{if(st.power==='sleep'&&(st.usb||st.batt>3)){st.power='boot';st.bootAt=st.t+1.2;st.fixAt=st.t+3}};
 $('reset').onclick=()=>st.tripMax=0;
 $('ride').onclick=()=>{st.mode='ride';$('mode').textContent='Riding: town loop with stops'};
 $('manual').onclick=()=>{st.mode='manual';$('mode').textContent='Manual: drag the speed slider'};
@@ -202,9 +202,8 @@ $('spd').oninput=e=>{st.mode='manual';$('mode').textContent='Manual: drag the sp
 function syncSlider(){$('spd').max=st.unit==='mph'?160:250;$('spd').value=(st.trueMph*K()).toFixed(1);$('spdOut').textContent=Math.round(st.trueMph*K())+' '+(st.unit==='mph'?'mph':'km/h')}
 function setUsb(on){
   st.usb=on;setPressed('data-usb',on?'on':'off');
-  if(!on&&st.power==='on'){st.power='countdown';st.offAt=st.t+3}
-  else if(on&&st.power==='countdown'){st.power='on'}
-  else if(on&&(st.power==='sleep'||st.power==='saving')){st.power='boot';st.bootAt=st.t+1.2;st.fixAt=st.t+3}
+  if(st.power==='on')toast(on?'Charging':'On battery');
+  if(on&&st.power==='sleep'){st.power='boot';st.bootAt=st.t+1.2;st.fixAt=st.t+3}
 }
 
 // ---------- drawing (maps to Arduino_GFX: fillArc, drawLine, text) ----------
@@ -227,6 +226,7 @@ function drawRun(){
   // satellites + battery/usb row
   const satCol=ok?TH().ok:TH().warn;g.fillStyle=satCol;g.beginPath();g.arc(C-46,112,6,0,7);g.fill();
   text((ok?st.sats:Math.max(0,Math.round(st.sats/3)))+' sats',C-34,120,24,TH().sub,600,'left');
+  drawBatt(C,150);
   if(ok){
     text(String(Math.round(st.numShown*k)),C,C+62,172,TH().num);
     text(st.unit==='mph'?'MPH':'KM/H',C,C+108,34,TH().unit||TH().label,600);
@@ -248,17 +248,27 @@ function drawRun(){
     text('Restore power to cancel',C,C+62,24,TH().label,500);
   }
 }
+function drawBatt(cx,y){
+  const b=Math.round(st.batt),col=b<=10?'#ff3b30':b<=20?TH().warn:TH().sub,label=b+'%';
+  g.font='600 22px "Barlow Condensed",sans-serif';const tw=g.measureText(label).width,x0=cx-(32+6+tw)/2;
+  g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x0,y-14,28,14);g.fillStyle=col;g.fillRect(x0+28,y-10,3,6);
+  g.fillRect(x0+2,y-12,Math.max(1,24*b/100),10);
+  if(st.usb){g.fillStyle=TH().light?'#ffffff':'#000000';g.beginPath();g.moveTo(x0+16,y-15);g.lineTo(x0+10,y-6);g.lineTo(x0+14,y-6);g.lineTo(x0+12,y+1);g.lineTo(x0+19,y-9);g.lineTo(x0+15,y-9);g.closePath();g.fill()}
+  text(label,x0+38,y,22,col,600,'left');
+}
+function powerOff(msg){ui.open=false;ui.drag=0;st.offMsg=msg||'Turning off…';st.power='saving';st.offAt=st.t+1}
 // ---------- settings screen (hold 2 s while stopped, swipe pages, tap to change) ----------
 const RESET_Y=C+128;
 const PAGES=[
   {name:'Units',val:()=>st.unit==='mph'?'MPH':'KM/H',hint:'Tap to switch',tap:()=>{st.unit=st.unit==='mph'?'kmh':'mph';setPressed('data-unit',st.unit);syncSlider()}},
   {name:'Gauge top speed',val:()=>st.max==='auto'?'AUTO':String(st.max),sub:()=>st.max==='auto'?'Now 0–'+gaugeMax():'',hint:'Tap to change',
     tap:()=>{const o=[...SCALES,'auto'];st.max=o[(o.indexOf(st.max)+1)%o.length];setPressed('data-max',st.max)}},
-  {name:'Trip max',val:()=>String(Math.round(st.tripMax*K())),sub:()=>st.unit==='mph'?'MPH':'KM/H',hold:true},
+  {name:'Trip max',val:()=>String(Math.round(st.tripMax*K())),sub:()=>st.unit==='mph'?'MPH':'KM/H',hold:{label:'Reset',hint:'Hold to reset',secs:1.5,act:()=>{st.tripMax=0;toast('Trip max reset')}}},
   {name:'Brightness',val:()=>st.bright.toUpperCase(),hint:'Tap to change',tap:()=>{const o=['auto','low','medium','high'];st.bright=o[(o.indexOf(st.bright)+1)%o.length]}},
   {name:'Elevation',val:()=>st.showAlt?'SHOW':'HIDE',sub:()=>st.unit==='mph'?'In feet':'In metres',hint:'Tap to change',tap:()=>{st.showAlt=!st.showAlt}},
   {name:'Theme',val:()=>st.theme==='auto'?'AUTO':THEMES[st.theme].name.toUpperCase(),sub:()=>st.theme==='auto'?'Now: '+TH().name:'',hint:'Tap to change',
     tap:()=>{st.theme=SKINS[(SKINS.indexOf(st.theme)+1)%SKINS.length];setPressed('data-skin',st.theme)}},
+  {name:'Power',val:()=>Math.round(st.batt)+'%',sub:()=>st.usb?'Charging on USB':'On battery',hold:{label:'Off',hint:'Hold 2 s to turn off',secs:2,act:()=>powerOff('Turning off…')}},
 ];
 const ui={open:false,page:0,view:0,drag:0,lastTouch:0,toast:'',toastUntil:0};
 const pr={down:false,x0:0,y0:0,t0:0,dx:0,hold:null,used:false};
@@ -269,7 +279,7 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const p=pt(e);Object.assign(pr,{down:true,x0:p.x,y0:p.y,t0:st.t,dx:0,hold:null,used:false});ui.lastTouch=st.t;
   if(!ui.open){if(st.shown>=3)toast('Stop to open settings');else pr.hold='open'}
-  else if(PAGES[ui.page].hold&&Math.hypot(p.x-C,p.y-RESET_Y)<56)pr.hold='reset';
+  else if(PAGES[ui.page].hold&&Math.hypot(p.x-C,p.y-RESET_Y)<56)pr.hold='btn';
 });
 cv.addEventListener('pointermove',e=>{
   if(!pr.down)return;const p=pt(e);pr.dx=p.x-pr.x0;
@@ -299,12 +309,12 @@ function drawSettings(){
     text(P.val(),C,vy,P.val().length>6?80:P.val().length>4?100:120,TH().num);
     const sub=P.sub?P.sub():'';if(sub)text(sub,C,vy+40,28,TH().label,600);
     if(P.hold){
-      const held=pr.down&&pr.hold==='reset'?Math.min(1,(st.t-pr.t0)/1.5):0;
+      const H=P.hold,held=pr.down&&pr.hold==='btn'&&i===ui.page?Math.min(1,(st.t-pr.t0)/H.secs):0;
       g.fillStyle=TH().track;g.beginPath();g.arc(C,RESET_Y,44,0,7);g.fill();
       g.strokeStyle=TH().edge;g.lineWidth=2;g.stroke();
       if(held>0){g.strokeStyle='#ff3b30';g.lineWidth=6;g.beginPath();g.arc(C,RESET_Y,44,-Math.PI/2,-Math.PI/2+Math.PI*2*held);g.stroke()}
-      text('Reset',C,RESET_Y+9,28,TH().num,600);
-      text('Hold to reset',C,RESET_Y+72,22,TH().label,500);
+      text(H.label,C,RESET_Y+9,28,TH().num,600);
+      text(H.hint,C,RESET_Y+72,22,TH().label,500);
     }else text(P.hint,C,C+128,26,TH().warn,600);
     g.restore();
   }
@@ -312,7 +322,7 @@ function drawSettings(){
   const left=Math.max(0,10-(st.t-ui.lastTouch));
   if(!pr.down&&left<4)text('Closing in '+Math.ceil(left),C,S-34,22,TH().tickMin,500);
 }
-function drawSaving(){text('Saving trip…',C,C+12,42,TH().num)}
+function drawSaving(){text(st.offMsg,C,C-4,42,TH().num);text('Saving trip',C,C+34,28,TH().label,600)}
 function drawBoot(){text('GPS',C,C-6,64,TH().ok);text('Speedometer',C,C+34,30,TH().label,600)}
 
 // ---------- simulation loop ----------
@@ -334,7 +344,13 @@ function frame(now){
   // settings: hold timers, auto-close, page slide
   if(pr.down&&pr.hold==='open'&&!ui.open&&st.shown>=3){pr.hold=null;toast('Stop to open settings')}
   if(pr.down&&pr.hold==='open'&&st.t-pr.t0>=2){ui.open=true;ui.page=0;ui.view=0;pr.hold=null;pr.used=true;ui.lastTouch=st.t}
-  if(pr.down&&pr.hold==='reset'&&st.t-pr.t0>=1.5){st.tripMax=0;pr.hold=null;pr.used=true;toast('Trip max reset')}
+  if(pr.down&&pr.hold==='btn'&&ui.open&&st.t-pr.t0>=PAGES[ui.page].hold.secs){const a=PAGES[ui.page].hold.act;pr.hold=null;pr.used=true;a()}
+  // battery: charges on USB, drains on battery (sped up for the demo)
+  if(st.usb)st.batt=Math.min(100,st.batt+dt*.5);else if(st.power!=='sleep')st.batt=Math.max(0,st.batt-dt*.5);
+  if(st.batt>12)st.lowWarned=false;
+  if(!st.usb&&st.power==='on'&&st.batt<=10&&!st.lowWarned){st.lowWarned=true;toast('Battery low',2.5)}
+  if(!st.usb&&st.power==='on'&&st.batt<=3)powerOff('Battery empty');
+  $('battOut').textContent=(st.usb?'Charging ':'Battery ')+Math.round(st.batt)+' %';
   if(ui.open&&((!pr.down&&st.t-ui.lastTouch>10)||st.shown>=3||st.power!=='on')){ui.open=false;ui.drag=0}
   ui.view+=(ui.page*S-ui.drag-ui.view)*(pr.down?1:Math.min(1,dt*14));
   // power states
@@ -349,7 +365,7 @@ function frame(now){
     if(pr.down&&pr.hold==='open'){const f=Math.min(1,(st.t-pr.t0)/2);g.fillStyle=veil(.7);g.beginPath();g.arc(C,C,190,0,7);g.fill();ring(150,1,TH().track,10);ring(150,f,TH().num,10);text('Hold for settings',C,C+10,30,TH().num,600)}
     if(st.t<ui.toastUntil&&st.power==='on'){g.fillStyle=TH().light?'rgba(255,255,255,.92)':'rgba(20,21,24,.92)';g.beginPath();g.roundRect(C-150,S-118,300,50,25);g.fill();text(ui.toast,C,S-84,26,TH().num,600)}
     const dim={low:.55,medium:.3,high:0,auto:.08}[st.bright];if(dim&&st.power!=='sleep'){g.fillStyle='rgba(0,0,0,'+dim+')';g.fillRect(0,0,S,S)}
-    $('devnote').textContent=st.power==='sleep'?'Deep sleep · screen and GPS off · waiting for USB power':st.power==='countdown'?'On battery · shutdown countdown':st.power==='boot'?'Booting…':st.fix?'Screen on · drawing at 30 fps · GPS 10 Hz':'Screen on · no GPS signal';
+    $('devnote').textContent=st.power==='sleep'?'Off · press BOOT or plug in USB to turn on':st.power==='boot'?'Booting…':st.fix?'Screen on · drawing at 30 fps · GPS 10 Hz':'Screen on · no GPS signal';
   }
   requestAnimationFrame(frame);
 }

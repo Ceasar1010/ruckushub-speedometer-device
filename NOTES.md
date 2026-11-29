@@ -182,14 +182,12 @@ The owner chose **USB-C only** for this version (see "Power and auto-off"). For 
 | 2 | GND | board GND |
 | 3 | TX | board **RXD** |
 | 4 | RX | board **TXD** |
-| 5 | VCC (3.6–5.5 V) | board **5V** pin, **not 3V3** |
+| 5 | VCC (3.6–5.5 V) | board header **BAT** pin (not 3V3, not VBUS) |
 | 6 | SCL (compass) | nothing |
 
 **Wiring consequence:** the board's UART connector supplies **3.3 V, which is too low for
 the BE-880**. Take the data wires (TX, RX, GND) to the UART connector, but power VCC from
-the **5V pin** on the left header. A side effect we want: on battery alone the 5V pin
-should drop, so the GPS switches off by itself at key off. The backup cell keeps its
-satellite data, so the next start is a fast hot start (about 1 s).
+the header's **BAT** pin (see "Power and auto-off"; full steps in `docs/wiring.html`).
 
 ---
 
@@ -245,9 +243,18 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
   board's own port, through an opening in the case bottom, from any 5 V source: the
   bike's USB socket (often switched by the key), a USB charger, or a power bank. The
   battery charges while it's plugged in.
-- Open question: when USB power goes away, shut down (as below) or keep running on the
-  battery? Owner to decide; a "hold BOOT to stay on" option is possible either way.
-- The USB-sense divider reads the header's **VBUS** pin (the USB 5 V line).
+- **Decision (29 Nov 2026): unplugged, it keeps running on the battery.** A **Power** page
+  in settings turns it off (hold "Off" 2 s: saves the ride, GPS to sleep, screen off, deep
+  sleep). **Press BOOT or plug in USB to turn it on.** A battery icon with % sits under the
+  satellite count (lightning bolt while charging); "Battery low" at 10 %; at about 3 % it
+  saves and turns off by itself. Battery % needs the board's battery-voltage reading
+  (which GPIO: from Waveshare's demo code).
+- **GPS power comes from the header's BAT pin** (battery voltage, 3.7–4.2 V, there with or
+  without USB), not VBUS (dead when unplugged) and not 3V3 (too low for the BE-880).
+  The GPS is then powered even when the speedometer is "off", so the code must put it in
+  backup mode (UBX power-off command) before deep sleep; measure the drain once built.
+- The USB-sense divider reads the header's **VBUS** pin (the USB 5 V line), into **IO16**
+  (next to GND on the header). Used for the charging icon and to wake on plug-in.
 - USB sense: voltage divider from the board's 5 V / VBUS pin to a GPIO **between 0 and 21**
   (only those can wake the ESP32-S3 from deep sleep):
 
@@ -258,11 +265,8 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
                      │
                     GND
   ```
-- USB power off (key off with a switched socket, or cable unplugged): 3 s countdown (a
-  shorter dip, like engine crank, is ignored), save the ride, GPS off, screen off,
-  **deep sleep**. USB power back: wake in about 1 s.
-- Planned for Bluetooth sync: stay awake about 2 minutes after key off so the phone can
-  pick up the ride, then sleep.
+- (Replaced: the earlier plan shut down 3 s after USB power went away.)
+- Bluetooth sync with the phone app works while it's on, plugged in or not.
 - Deep sleep still draws a little (no hardware power switch on this board), about 1 mA or
   less: weeks of standby on 1000 mAh. Measure it once built.
 
@@ -309,7 +313,8 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 - Pages: **Units** (tap: MPH / KM/H) · **Gauge top speed** (tap: 40, 60, 80, 100, 120, 160,
   Auto; Auto picks the next scale above the all-time max × 1.15, 60 if none yet) ·
   **Trip max** (hold the Reset button 1.5 s, red ring fills) · **Brightness** (tap: Auto, Low,
-  Medium, High) · **Elevation** (tap: Show / Hide) · **Theme** (tap through the themes above).
+  Medium, High) · **Elevation** (tap: Show / Hide) · **Theme** (tap through the themes above) ·
+  **Power** (battery %, charging or on battery; hold **Off** 2 s to turn off).
 - Closes after 10 s untouched ("Closing in n" for the last 3 s), or when the bike moves.
 - Settings saved in flash (NVS), kept through power-off.
 - Gloves: BOOT button (GPIO0) as a backup (hold = open settings, press = next), reachable
