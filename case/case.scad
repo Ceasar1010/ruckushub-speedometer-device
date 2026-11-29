@@ -47,7 +47,7 @@ boot_angle = -23;       // from the owner's board photo
 usb_angle = -90;
 
 /* [Battery: 803040] */
-batt_l = 42.5;  batt_w = 30.2;  batt_t = 8;   // measured 42.32 x 29.98 incl. the protection board end; thickness still the label's 8
+batt_l = 42.5;  batt_w = 30.2;  batt_t = 7.8;   // measured 42.32 x 29.98 x 7.74 incl. the protection board end
 
 /* [GPS: Beitian BE-880] */
 gps_s = 28.4;          // measured 28.18 across

@@ -15,7 +15,7 @@ not yet checked against the real parts. No firmware yet.
 | --- | --- | --- |
 | Board | **Waveshare ESP32-S3-Touch-AMOLED-1.43** | ESP32-S3R8 (WiFi, Bluetooth 5 LE), 16 MB flash, 8 MB PSRAM. 1.43" round AMOLED, 466 × 466, QSPI. Capacitive touch (I2C, with interrupt). QMI8658 6-axis IMU. PCF85063 RTC (SH1.0 RTC battery header). TF (microSD) slot. MX1.25 Li-ion battery header with charging. USB-C. RST and BOOT buttons. UART and I2C SH1.0 4-pin connectors (2 cables included). 2 × 14-pin 1.27 mm headers. |
 | GPS | **Beitian BE-880** (DIYmalls listing, Nov 2026; replaces the earlier BN-220 plan) | u-blox **M10** (M10050). **28 × 28 × 11 mm**. **Needs 3.6–5.5 V (typical 5 V)**, not 3.3 V. Up to 18 Hz. Full specs and pinout under "Hardware specs" below. Has a compass we don't use. |
-| Battery | **3.7 V 1000 mAh 803040 1S LiPo with protection board**, "Micro JST 1.25" 2-pin plug | **Measured 42.3 × 30.0 mm** including the protection-board end (wires leave from that end); thickness about 8 (label). The seller's photo shows a 103450 2000 mAh cell; order the 1000 mAh option. Plug in the photo: **left = – (black), right = + (red)**, open side facing you. Check against the + mark on the board before plugging in. |
+| Battery | **3.7 V 1000 mAh 803040 1S LiPo with protection board**, "Micro JST 1.25" 2-pin plug | **Measured 42.3 × 30.0 × 7.7 mm** including the protection-board end (wires leave from that end). Its white 2-pin plug is the same family as the board's BAT socket (owner checked they fit, 29 Nov 2026). **Polarity still to check by eye before plugging in:** with the board's BAT label above the socket, + is on the right; the red wire must land on that side. The seller's photo shows a 103450 2000 mAh cell; order the 1000 mAh option. Plug in the photo: **left = – (black), right = + (red)**, open side facing you. Check against the + mark on the board before plugging in. |
 
 Earlier option, not used: Waveshare ESP32-S3-Touch-LCD-1.28 (240 × 240 LCD). The
 AMOLED board won: brighter in sun, bigger, a ready UART connector, SD card, more PSRAM.
@@ -204,7 +204,8 @@ satellite data, so the next start is a fast hot start (about 1 s).
 - [ ] Multimeter: the 5V header pin on USB vs on battery; BE-880 TX voltage when powered at 5 V.
 - [x] Calipers on the battery (42.3 × 30.0) and the BE-880 (28.2 across, 10.6 thick).
 - [x] Board total thickness 11.34; top hole pair 31.10 outside (about 28 centre to centre).
-- [ ] Battery thickness; board diameter; the hole pair beside USB-C; top-to-bottom hole spacing.
+- [x] Battery thickness 7.74.
+- [ ] Board diameter; the hole pair beside USB-C; top-to-bottom hole spacing.
 - [ ] Photos: both sides of the board, the BE-880, the battery plug next to the board's battery header.
 - [ ] Handlebar size (7/8" or 1") if a bar clamp is wanted instead of a RAM ball.
 
