@@ -15,6 +15,8 @@
     battery voltage and %, firmware version.
 - "Stop to open settings" only appears when you hold the screen while moving, so swiping
   to the info screens while riding doesn't trigger it.
+- **USB update page:** update from Chrome or Edge over USB-C, choosing Stable, Beta or Dev,
+  without Arduino IDE. GitHub now builds the firmware files and attaches them to releases.
 - **Battery % is more honest.** It used to read the charging voltage as if the battery were
   resting, so it showed about 95 % when the battery was only around half charged. Now:
   a proper LiPo voltage table; charging is detected (voltage jumps up when plugged in,

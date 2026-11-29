@@ -24,6 +24,15 @@ or type the tag, target the release branch, attach the PDF, tick "Set as a pre-r
    and merge them back into `develop`.
 4. Official: merge the release branch into `main`, tag `vX.Y.Z`, create a GitHub Release.
 
+## Firmware files and the update page (automatic)
+
+GitHub Actions ("Firmware and update page") builds the firmware on every push to `develop`
+and when a release is published. It attaches `speedometer-*.bin` files to any release that
+doesn't have them yet, and updates the USB update page
+(https://ceasar1010.github.io/ruckushub-speedometer-device/): Stable = newest official
+release, Beta = newest release including pre-releases, Dev = `develop` now. Nothing to do by
+hand. To rerun: Actions tab → "Firmware and update page" → Run workflow.
+
 ## Releases so far
 
 - **v0.1.0-pre.1** (29 Nov 2026): first pre-release, published:

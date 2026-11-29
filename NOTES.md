@@ -553,6 +553,13 @@ then the device restarts into it; if the new firmware fails to start it rolls ba
 OTA-capable firmware goes on by USB with **Tools → Partition Scheme** set to a two-slot
 scheme (e.g. "16M Flash (3MB APP/9.9MB FATFS)"); check the firmware (fonts are large) fits a slot.
 
+**Steps 1–2 BUILT (29 Nov 2026):** `.github/workflows/firmware.yml` +
+`.github/scripts/build-*.sh` + `updater/index.html`, published to the `gh-pages` branch →
+https://ceasar1010.github.io/ruckushub-speedometer-device/ (owner turns on Pages: Settings →
+Pages → Deploy from a branch → gh-pages / root). First CI build passed: firmware is 834 KB,
+26 % of the 3 MB slot; GFX Library for Arduino pinned at 1.7.0. The owner's partition scheme
+(16M Flash 3MB APP/9.9MB FATFS) already has the two OTA slots.
+
 1. **GitHub builds the `.bin` (GitHub Actions, arduino-cli, ESP32 core 3.3.12):** every push
    to `develop` replaces a rolling "Dev build" pre-release; every published release gets its
    `.bin` (plus SHA-256) attached automatically.

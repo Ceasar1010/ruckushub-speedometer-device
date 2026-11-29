@@ -5,6 +5,7 @@ ESP32-S3-Touch-AMOLED-1.43 with a Beitian BE-880 GPS. Rides sync to the Speedome
 phone app and from there to [RuckusHub](https://ruckushub.me).
 
 - **Build guide (PDF):** [docs/RuckusHub-Speedometer-Build-Guide-v0.1.0-pre.1.pdf](docs/RuckusHub-Speedometer-Build-Guide-v0.1.0-pre.1.pdf)
+- **Update your speedometer over USB-C (Chrome or Edge):** https://ceasar1010.github.io/ruckushub-speedometer-device/
 - **Firmware:** [firmware/speedometer/](firmware/speedometer/) · [changelog](CHANGELOG.md) · [branches and releases](RELEASES.md)
 - **Project notes and decisions:** [NOTES.md](NOTES.md)
 - **Interface design:** open [simulator.html](simulator.html) in a browser
