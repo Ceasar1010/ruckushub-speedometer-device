@@ -139,6 +139,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div><h2>Settings</h2><p>Hold the screen 2 s while stopped. Swipe between Units, Gauge top speed, Trip max and Brightness. It closes after 10 s untouched, or as soon as you move.</p></div>
     <div><h2>Elevation</h2><p>From the GPS. Its height reading wobbles by several metres, so the screen shows a 3 s smoothed value, rounded to 10 ft (or 3 m). The simulated ride rolls over hills as you go.</p></div>
     <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off.</p></div>
+    <div><h2>Extras</h2><p>The dial sweeps to full and back at start-up. In the amber and red zones the arc glows (and pulses gently in the red). Layout: Dial, or Digits for one huge number coloured by zone. Auto brightness follows the GPS time of day.</p></div>
     <div><h2>Porting</h2><p>The drawing uses only arcs, lines and text, so it maps directly onto Arduino_GFX or LVGL calls on the real board.</p></div>
   </div>
 </div>
@@ -149,7 +150,7 @@ const S=466,C=S/2,cv=document.getElementById('scr'),g=cv.getContext('2d');
 const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=S*dpr;cv.height=S*dpr;g.scale(dpr,dpr);
 const $=id=>document.getElementById(id);
 const st={mode:'ride',trueMph:0,gpsMph:0,shown:0,numShown:0,fix:true,sats:11,unit:'mph',max:100,tripMax:0,
-  usb:true,power:'on',offAt:0,bootAt:0,t:0,lastGps:0,lastNum:0,fixAt:0,allMax:0,bright:'auto',theme:'black',night:false,batt:80,lowWarned:false,offMsg:'Saving trip…',dist:0,gpsAlt:0,altNoise:0,altShown:null,altNum:null,showAlt:true};
+  usb:true,power:'on',offAt:0,bootAt:0,t:0,lastGps:0,lastNum:0,fixAt:0,allMax:0,bright:'auto',theme:'black',night:false,batt:80,lowWarned:false,layout:'dial',sweepAt:0,offMsg:'Saving trip…',dist:0,gpsAlt:0,altNoise:0,altShown:null,altNum:null,showAlt:true};
 const K=()=>st.unit==='mph'?1:1.609344;
 const SCALES=[40,60,80,100,120,160];
 const terrain=d=>366+28*Math.sin(d/900)+11*Math.sin(d/260+1);   // road height in metres along the route
@@ -210,9 +211,16 @@ function text(s,x,y,size,col,w=700,align='center'){g.font=w+' '+size+'px "Barlow
 const zone=f=>TH().zones[f<.6?0:f<.85?1:2];
 
 function drawRun(){
-  const k=K(),max=gaugeMax(),v=st.shown*k,frac=Math.max(0,Math.min(1,v/max)),ok=st.fix&&st.t>=st.fixAt;
+  const k=K(),max=gaugeMax(),ok=st.fix&&st.t>=st.fixAt;
+  // start-up sweep: to full and back in 1.4 s
+  const ts=st.t-st.sweepAt,sw=ts>=0&&ts<1.4?(ts<.7?1-(1-ts/.7)**2:1-(ts/.7-1)**2):-1;
+  const frac=sw>=0?sw:Math.max(0,Math.min(1,st.shown*k/max));
   arc(R1,R2,A0,A0+SW,TH().track);
-  if(ok&&frac>.003)arc(R1,R2,A0,A0+SW*frac,zone(frac));
+  if((ok||sw>=0)&&frac>.003){
+    if(frac>=.6){let s=.4+.5*(frac-.6)/.4;if(frac>=.85)s*=.75+.25*Math.sin(st.t*2*Math.PI*1.5);
+      g.save();g.shadowColor=zone(frac);g.shadowBlur=26*s;arc(R1,R2,A0,A0+SW*frac,zone(frac));g.restore()}
+    arc(R1,R2,A0,A0+SW*frac,zone(frac));
+  }
   // trip max marker
   if(st.tripMax>0){const a=rad(A0+SW*Math.min(1,st.tripMax*k/max));g.strokeStyle=TH().num;g.lineWidth=3;g.beginPath();g.moveTo(C+Math.cos(a)*(R1+2),C+Math.sin(a)*(R1+2));g.lineTo(C+Math.cos(a)*(R2-6),C+Math.sin(a)*(R2-6));g.stroke()}
   const step=max<=60?10:max<=100?10:20,lab=max<=60?10:max<=100?20:40;
@@ -223,7 +231,10 @@ function drawRun(){
   const satCol=ok?TH().ok:TH().warn;g.fillStyle=satCol;g.beginPath();g.arc(C-46,112,6,0,7);g.fill();
   text((ok?st.sats:Math.max(0,Math.round(st.sats/3)))+' sats',C-34,120,24,TH().sub,600,'left');
   drawBatt(C,150);
-  if(ok){
+  if(sw>=0){
+    text(String(Math.round(sw*max)),C,C+62,172,TH().num);
+    text(st.unit==='mph'?'MPH':'KM/H',C,C+108,34,TH().unit||TH().label,600);
+  }else if(ok){
     text(String(Math.round(st.numShown*k)),C,C+62,172,TH().num);
     text(st.unit==='mph'?'MPH':'KM/H',C,C+108,34,TH().unit||TH().label,600);
   }else{
@@ -259,8 +270,9 @@ const PAGES=[
   {name:'Units',val:()=>st.unit==='mph'?'MPH':'KM/H',hint:'Tap to switch',tap:()=>{st.unit=st.unit==='mph'?'kmh':'mph';setPressed('data-unit',st.unit);syncSlider()}},
   {name:'Gauge top speed',val:()=>st.max==='auto'?'AUTO':String(st.max),sub:()=>st.max==='auto'?'Now 0–'+gaugeMax():'',hint:'Tap to change',
     tap:()=>{const o=[...SCALES,'auto'];st.max=o[(o.indexOf(st.max)+1)%o.length];setPressed('data-max',st.max)}},
+  {name:'Layout',val:()=>st.layout==='digits'?'DIGITS':'DIAL',sub:()=>st.layout==='digits'?'One big number':'Arc gauge',hint:'Tap to change',tap:()=>{st.layout=st.layout==='digits'?'dial':'digits'}},
   {name:'Trip max',val:()=>String(Math.round(st.tripMax*K())),sub:()=>st.unit==='mph'?'MPH':'KM/H',hold:{label:'Reset',hint:'Hold to reset',secs:1.5,act:()=>{st.tripMax=0;toast('Trip max reset')}}},
-  {name:'Brightness',val:()=>st.bright.toUpperCase(),hint:'Tap to change',tap:()=>{const o=['auto','low','medium','high'];st.bright=o[(o.indexOf(st.bright)+1)%o.length]}},
+  {name:'Brightness',val:()=>st.bright.toUpperCase(),sub:()=>st.bright==='auto'?'Now: '+(st.night?'Night':'Day'):'',hint:'Tap to change',tap:()=>{const o=['auto','low','medium','high'];st.bright=o[(o.indexOf(st.bright)+1)%o.length]}},
   {name:'Elevation',val:()=>st.showAlt?'SHOW':'HIDE',sub:()=>st.unit==='mph'?'In feet':'In metres',hint:'Tap to change',tap:()=>{st.showAlt=!st.showAlt}},
   {name:'Theme',val:()=>st.theme==='auto'?'AUTO':THEMES[st.theme].name.toUpperCase(),sub:()=>st.theme==='auto'?'Now: '+TH().name:'',hint:'Tap to change',
     tap:()=>{st.theme=SKINS[(SKINS.indexOf(st.theme)+1)%SKINS.length];setPressed('data-skin',st.theme)}},
@@ -318,6 +330,17 @@ function drawSettings(){
   if(!pr.down&&left<4)text('Closing in '+Math.ceil(left),C,S-34,22,TH().tickMin,500);
 }
 function drawSaving(){text(st.offMsg,C,C-4,42,TH().num);text('Saving trip',C,C+34,28,TH().label,600)}
+function drawDigits(){
+  const k=K(),ok=st.fix&&st.t>=st.fixAt,frac=Math.max(0,Math.min(1,st.shown*k/gaugeMax()));
+  g.fillStyle=ok?TH().ok:TH().warn;g.beginPath();g.arc(C-46,76,6,0,7);g.fill();
+  text((ok?st.sats:Math.max(0,Math.round(st.sats/3)))+' sats',C-34,84,24,TH().sub,600,'left');
+  drawBatt(C,114);
+  if(ok){text(String(Math.round(st.numShown*k)),C,C+88,250,frac<.6?TH().num:frac<.85?TH().zones[1]:TH().zones[2]);
+    text(st.unit==='mph'?'MPH':'KM/H',C,C+134,34,TH().unit||TH().label,600)}
+  else{text('--',C,C+70,250,TH().dim);text('Searching for satellites',C,C+134,28,TH().warn,600)}
+  const u=st.unit==='mph'?' FT':' M',el=st.showAlt?'   '+(ok&&st.altNum!=null?fmt(st.altNum):'--')+u:'';
+  text('MAX '+Math.round(st.tripMax*k)+el,C,C+180,28,TH().sub,600);
+}
 function drawBoot(){text('RuckusHub',C,C-52,34,'#ff6a13',700);text('GPS',C,C+12,64,TH().ok);text('Speedometer',C,C+52,30,TH().label,600)}
 
 // ---------- simulation loop ----------
@@ -351,15 +374,15 @@ function frame(now){
   // power states
   if(st.power==='countdown'&&st.t>=st.offAt){st.power='saving';st.offAt=st.t+.8}
   else if(st.power==='saving'&&st.t>=st.offAt)st.power='sleep';
-  else if(st.power==='boot'&&st.t>=st.bootAt)st.power='on';
+  else if(st.power==='boot'&&st.t>=st.bootAt){st.power='on';st.sweepAt=st.t}
   acc+=dt;
   if(acc>=1/30){acc=0;
     if(st.power==='sleep'){g.fillStyle='#000';g.fillRect(0,0,S,S)}else drawBg();
     if(st.power==='on'&&ui.open)drawSettings();
-    else if(st.power==='on'||st.power==='countdown')drawRun();else if(st.power==='saving')drawSaving();else if(st.power==='boot')drawBoot();
+    else if(st.power==='on'||st.power==='countdown'){if(st.layout==='digits')drawDigits();else drawRun()}else if(st.power==='saving')drawSaving();else if(st.power==='boot')drawBoot();
     if(pr.down&&pr.hold==='open'){const f=Math.min(1,(st.t-pr.t0)/2);g.fillStyle=veil(.7);g.beginPath();g.arc(C,C,190,0,7);g.fill();ring(150,1,TH().track,10);ring(150,f,TH().num,10);text('Hold for settings',C,C+10,30,TH().num,600)}
     if(st.t<ui.toastUntil&&st.power==='on'){g.fillStyle=TH().light?'rgba(255,255,255,.92)':'rgba(20,21,24,.92)';g.beginPath();g.roundRect(C-150,S-118,300,50,25);g.fill();text(ui.toast,C,S-84,26,TH().num,600)}
-    const dim={low:.55,medium:.3,high:0,auto:.08}[st.bright];if(dim&&st.power!=='sleep'){g.fillStyle='rgba(0,0,0,'+dim+')';g.fillRect(0,0,S,S)}
+    const dim={low:.55,medium:.3,high:0,auto:st.night?.55:0}[st.bright];if(dim&&st.power!=='sleep'){g.fillStyle='rgba(0,0,0,'+dim+')';g.fillRect(0,0,S,S)}
     $('devnote').textContent=st.power==='sleep'?'Off · press BOOT or plug in USB to turn on':st.power==='boot'?'Booting…':st.fix?'Screen on · drawing at 30 fps · GPS 10 Hz':'Screen on · no GPS signal';
   }
   requestAnimationFrame(frame);

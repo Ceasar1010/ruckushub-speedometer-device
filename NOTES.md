@@ -336,6 +336,13 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 - Boot screen: "RuckusHub" in RuckusHub orange (#ff6a13), "GPS" in green under it, then
   "Speedometer".
 
+- **Extras (test 5, 29 Nov 2026):** smooth (anti-aliased) ticks, dots and rings; a glow
+  just outside/inside the lit arc in the amber and red zones (stronger with speed, gentle
+  1.5 Hz pulse in the red); start-up sweep (arc to full and back in 1.4 s, number
+  following); **Layout** setting: **Dial** or **Digits** (one huge 250 px number coloured
+  white / amber / red by zone, unit under it, "MAX nn   elevation" below); **Auto
+  brightness** follows the GPS sun time: day full, dawn/dusk medium, night low.
+
 ### Settings screen
 - Open: **press and hold the screen 2 s while stopped** (< 3 mph). A white ring fills.
   Moving: shows "Stop to open settings".
@@ -343,6 +350,7 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
   Units goes to Power, forward from Power goes to Units).
 - Pages: **Units** (tap: MPH / KM/H) · **Gauge top speed** (tap: 40, 60, 80, 100, 120, 160,
   Auto; Auto picks the next scale above the all-time max × 1.15, 60 if none yet) ·
+  **Layout** (tap: Dial / Digits) ·
   **Trip max** (hold the Reset button 1.5 s, red ring fills) · **Brightness** (tap: Auto, Low,
   Medium, High) · **Elevation** (tap: Show / Hide) · **Theme** (tap through the themes above) ·
   **Power** (battery %, charging or on battery; hold **Off** 2 s to turn off).
