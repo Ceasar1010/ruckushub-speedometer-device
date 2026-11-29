@@ -464,6 +464,16 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
 
 ---
 
+## Bench test log
+
+- **29 Nov 2026, test 1 (`firmware/01_gps_battery_test`): passed.** Wired as in
+  `docs/wiring.html` (GPS V on battery +, data on the UART plug, GPIO44/43). Uploaded with
+  Arduino IDE 2.3, ESP32 package 4.0.0, "ESP32S3 Dev Module". The GPS was found and got a
+  fix indoors by a window: **12 satellites**. Standing still it read **0.0–0.5 mph**
+  (so the "under 1 mph shows 0" rule is needed) and elevation drifted **159–168 ft** over a
+  few seconds (so the 3 s smoothing is needed). **Battery 4.15 V** on USB (reading on
+  GPIO4 × 3 works).
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
