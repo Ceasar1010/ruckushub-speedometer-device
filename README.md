@@ -4,6 +4,8 @@ A round-screen GPS speedometer for motorcycles and scooters, built on the Wavesh
 ESP32-S3-Touch-AMOLED-1.43 with a Beitian BE-880 GPS. Rides sync to the Speedometer
 phone app and from there to [RuckusHub](https://ruckushub.me).
 
+- **Build guide (PDF):** [docs/RuckusHub-Speedometer-Build-Guide-v0.1.0-pre.1.pdf](docs/RuckusHub-Speedometer-Build-Guide-v0.1.0-pre.1.pdf)
+- **Firmware:** [firmware/speedometer/](firmware/speedometer/) · [changelog](CHANGELOG.md) · [branches and releases](RELEASES.md)
 - **Project notes and decisions:** [NOTES.md](NOTES.md)
 - **Interface design:** open [simulator.html](simulator.html) in a browser
 - **Case (round puck, version 2, not ready to print):** [case/case.scad](case/case.scad) · [parts list](case/PARTS.md)

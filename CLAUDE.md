@@ -23,7 +23,15 @@ the case plan, the ride/RuckusHub plan and the checklist of measurements still n
   Render previews headless with `xvfb-run -a openscad -o out.png -D 'part="exploded"' -D upright=true case.scad`.
 - `docs/specs/`: the makers' drawings, pinouts and spec tables (board and GPS), as
   photographed from the listings. NOTES.md "Hardware specs" has them typed out.
-- `firmware/`: Arduino code (not started).
+- `firmware/speedometer/`: **the release firmware** (Arduino). `firmware/01_..05_*`: the bench
+  tests it grew from. `firmware/tools/make_aa_fonts.py`: makes `aa_fonts.h`.
+- `docs/build-guide/build-guide.html` → `docs/RuckusHub-Speedometer-Build-Guide-*.pdf`
+  (print with Chromium/Playwright, Letter). Keep it in step with features.
+
+## Branches
+
+Work on **`develop`**. `release/*` branches are frozen pre-releases; `main` holds official
+releases. See `RELEASES.md` before cutting a release.
 
 ## Rules
 

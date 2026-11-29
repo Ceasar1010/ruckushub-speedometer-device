@@ -517,6 +517,13 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   **Owner on the device: "looks great, nice and smooth with the swipe and clean all the
   way around."** Test 4 is the current firmware.
 
+- **29 Nov 2026: first pre-release v0.1.0-pre.1** (branch `release/v0.1.0-pre`, tag
+  `v0.1.0-pre.1`, GitHub pre-release created as a draft until the owner has flashed it).
+  Firmware `firmware/speedometer/` (= test 5 + version on the start-up screen). Build
+  guide PDF in `docs/`. From now on: work on `develop` (see RELEASES.md). Amazon links
+  for the parts (owner): battery https://link.amazon/B07fdY5bA, screen/ESP32
+  https://link.amazon/B03H7hzI5, GPS https://link.amazon/B00SErirZ.
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,

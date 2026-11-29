@@ -1,0 +1,25 @@
+# Branches and releases
+
+| Branch | What it's for |
+| --- | --- |
+| `develop` | **Day-to-day work.** All new changes go here first. |
+| `release/vX.Y.Z-pre` | A **pre-release**, frozen when it's cut. Only fixes for that pre-release go on it. |
+| `main` | **Official releases** only. Each official release is merged here and tagged `vX.Y.Z`. |
+
+Tags: pre-releases `vX.Y.Z-pre.N` (on their release branch), official releases `vX.Y.Z`
+(on `main`). Each tag gets a GitHub Release with the build-guide PDF attached; pre-releases
+are marked "Pre-release".
+
+## Cutting a release (what Claude or the owner does)
+
+1. Work on `develop` until it's ready; test it on the device.
+2. Update `FW_VERSION` in `firmware/speedometer/speedometer.ino`, `CHANGELOG.md`, and the
+   build guide (`docs/build-guide/build-guide.html`), then regenerate the PDF.
+3. Pre-release: create `release/vX.Y.Z-pre` from `develop`, tag `vX.Y.Z-pre.1`, create a
+   GitHub pre-release with the PDF. Fixes: commit on the release branch, tag `-pre.2`, …,
+   and merge them back into `develop`.
+4. Official: merge the release branch into `main`, tag `vX.Y.Z`, create a GitHub Release.
+
+## Releases so far
+
+- **v0.1.0-pre.1** (29 Nov 2026): first pre-release. See `CHANGELOG.md`.

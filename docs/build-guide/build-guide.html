@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RuckusHub GPS Speedometer — Build Guide v0.1.0-pre.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@page { size: Letter; margin: 16mm 15mm 18mm 15mm; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.5 Inter, Arial, sans-serif; color: #16171a; margin: 0; }
+h1, h2, h3 { font-family: "Barlow Condensed", Arial Narrow, sans-serif; line-height: 1.1; margin: 0; }
+h1 { font-size: 44pt; font-weight: 700; }
+h2 { font-size: 24pt; font-weight: 700; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid #ff6a13; }
+h3 { font-size: 14.5pt; font-weight: 700; margin: 5mm 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+section { page-break-before: always; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9.5pt; }
+th { text-align: left; background: #f1f1f3; font-weight: 600; padding: 1.6mm 2mm; border-bottom: 1px solid #c9cbd0; }
+td { padding: 1.6mm 2mm; border-bottom: 1px solid #e2e3e6; vertical-align: top; }
+tr { page-break-inside: avoid; }
+code, .mono { font-family: Consolas, Menlo, monospace; font-size: 9pt; background: #f1f1f3; padding: 0 1mm; border-radius: 1mm; }
+a { color: #c2410c; text-decoration: none; word-break: break-all; }
+.lead { font-size: 12pt; color: #3b3d42; }
+.muted { color: #5a5d64; }
+.warn { border-left: 3px solid #d0001c; background: #fff3f3; padding: 2.5mm 3.5mm; margin: 2mm 0 4mm; page-break-inside: avoid; }
+.note { border-left: 3px solid #ff6a13; background: #fff7f1; padding: 2.5mm 3.5mm; margin: 2mm 0 4mm; page-break-inside: avoid; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+figure { margin: 0 0 4mm; page-break-inside: avoid; }
+figure img { width: 100%; display: block; border-radius: 2mm; }
+figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
+.screen img { border-radius: 50%; background: #000; }
+.cover { height: 245mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .brand { font-family: "Barlow Condensed"; font-size: 20pt; font-weight: 700; color: #ff6a13; }
+.cover .ver { display: inline-block; font-family: "Barlow Condensed"; font-weight: 700; font-size: 14pt; background: #16171a; color: #fff; padding: 1mm 3mm; border-radius: 1.5mm; }
+.step { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; margin-bottom: 2.5mm; page-break-inside: avoid; }
+.step b.n { display: inline-flex; width: 7mm; height: 7mm; border-radius: 50%; background: #16171a; color: #fff; align-items: center; justify-content: center; font-size: 9pt; }
+.toc li { margin-bottom: 1.2mm; }
+.kv td:first-child { width: 34%; font-weight: 600; }
+.check { list-style: none; padding-left: 0; }
+.check li::before { content: "☐  "; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div>
+    <div class="brand">RuckusHub</div>
+    <h1>GPS Speedometer</h1>
+    <p class="lead" style="margin-top:3mm">Build guide: parts, wiring, 3D-printed case, firmware and every feature, for motorcycles and scooters.</p>
+    <p><span class="ver">PRE-RELEASE v0.1.0-pre.1</span> &nbsp; <span class="muted">29 November 2026</span></p>
+  </div>
+  <figure><img src="img/preview-dial-and-digits.png" alt="The speedometer screen: Dial layout with glow, and Digits layout"><figcaption>The screen: Dial layout (left, amber zone with glow) and Digits layout (right).</figcaption></figure>
+  <div>
+    <p class="muted">Source, case files and firmware: <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a> (branch <code>release/v0.1.0-pre</code>).</p>
+    <p class="muted" style="font-size:8.5pt">This is a pre-release: the electronics and firmware have been bench- and road-tested; the case is a first version that may need small adjustments for your parts. Read "Known limitations" before building.</p>
+  </div>
+</div>
+
+<!-- ============================ CONTENTS ============================ -->
+<section>
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li>What it is</li>
+    <li>Parts list (what to buy)</li>
+    <li>Tools and supplies</li>
+    <li>Wiring</li>
+    <li>3D-printing the case</li>
+    <li>Assembly</li>
+    <li>Flashing the firmware</li>
+    <li>Using the speedometer: every feature</li>
+    <li>Settings reference</li>
+    <li>Power, battery and charging</li>
+    <li>Mounting and riding</li>
+    <li>Troubleshooting</li>
+    <li>Technical reference (pins, specs)</li>
+    <li>Known limitations in this pre-release</li>
+    <li>Credits and licences</li>
+  </ol>
+
+  <h3>1. What it is</h3>
+  <p>A self-contained GPS speedometer with a round 1.43" AMOLED touchscreen, built around a Waveshare ESP32-S3 board, a u-blox M10 GPS and a small LiPo battery, in a 3D-printed case with a standard AMPS mount on the back. It runs from any USB-C 5 V source (a bike's USB socket, a charger or a power bank) and keeps running on its own battery when unplugged. Nothing is wired into the bike, so it moves between bikes.</p>
+  <table class="kv">
+    <tr><td>Speed</td><td>GPS (Doppler) speed, 10 updates a second, about ±0.1 mph with a clear sky</td></tr>
+    <tr><td>Screen</td><td>466 × 466 round AMOLED, touch, smooth (anti-aliased) graphics</td></tr>
+    <tr><td>Shows</td><td>Speed (dial or big digits), trip max, elevation, satellites, battery</td></tr>
+    <tr><td>Power</td><td>USB-C 5 V in; 1000 mAh battery (several hours on battery); power off from the screen; wakes with BOOT or USB</td></tr>
+    <tr><td>Size (case v2)</td><td>About 59 mm across (71 mm at the screw tabs) × 68 mm tall × 39 mm deep</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PARTS ============================ -->
+<section>
+  <h2>2. Parts list (what to buy)</h2>
+  <h3>Electronics</h3>
+  <table>
+    <tr><th style="width:5%">Qty</th><th style="width:32%">Part</th><th>Details</th><th style="width:24%">Where to buy</th></tr>
+    <tr><td>1</td><td><b>Waveshare ESP32-S3-Touch-AMOLED-1.43</b></td><td>ESP32-S3R8 (Wi-Fi + Bluetooth LE), 16 MB flash, 8 MB PSRAM, 1.43" round AMOLED 466 × 466 (SH8601 or CO5300 driver), FT3168 touch, QMI8658 IMU, PCF85063 RTC, microSD slot, LiPo charger, USB-C. Ø 46 mm, about 11.3 mm thick.</td><td><a href="https://link.amazon/B03H7hzI5">link.amazon/B03H7hzI5</a></td></tr>
+    <tr><td>1</td><td><b>Beitian BE-880 GPS module</b> (DIYmalls; replaces BN-880)</td><td>u-blox M10 (M10050), up to 18 Hz (we use 10 Hz), 3.6–5.5 V, about 50 mA, backup cell for fast restarts, HMC5883L compass (not used). 28.2 × 28.2 × 10.6 mm. 6-pin 1.25 mm plug plus solder pads (C V R T G D).</td><td><a href="https://link.amazon/B00SErirZ">link.amazon/B00SErirZ</a></td></tr>
+    <tr><td>1</td><td><b>3.7 V 1000 mAh LiPo, size 803040</b>, 1S, <b>with protection board</b>, "Micro JST 1.25" (MX1.25) 2-pin plug</td><td>Measured 42.3 × 30.0 × 7.7 mm including the protection-board end. Choose the <b>1000 mAh / 803040</b> option if the listing has several.</td><td><a href="https://link.amazon/B07fdY5bA">link.amazon/B07fdY5bA</a></td></tr>
+  </table>
+  <div class="warn"><b>Battery polarity:</b> battery plugs are not standardised. Before plugging in, hold the board with the "BAT" label above the socket: <b>+ is on the right</b>. The battery's <b>red</b> wire must land on that side. If not, swap the two pins in the plug (lift each plastic tab with a needle).</div>
+
+  <h3>Wiring supplies</h3>
+  <table>
+    <tr><th style="width:5%">Qty</th><th style="width:32%">Part</th><th>Details</th></tr>
+    <tr><td>1</td><td>4-pin SH1.0 cable</td><td>Comes with the Waveshare board (2 included). Used for the GPS data wires.</td></tr>
+    <tr><td>1 strip</td><td><b>1.27 mm pitch male pin header</b>, double row</td><td>Only for the GPS power wire into the board's BAT pin (optional: see the splice alternative in Wiring).</td></tr>
+    <tr><td>~1 m</td><td>Silicone hook-up wire, 26–28 AWG</td><td>Flexible; survives vibration better than PVC.</td></tr>
+    <tr><td>1 pack</td><td>Heat-shrink tube, 1.5–3 mm</td><td>Every solder joint gets heat-shrink.</td></tr>
+  </table>
+
+  <h3>Case hardware and mount</h3>
+  <table>
+    <tr><th style="width:5%">Qty</th><th style="width:32%">Part</th><th>Details</th></tr>
+    <tr><td>4</td><td>M3 heat-set inserts, <b>M3 × 4 × 4.2</b></td><td>Into the tub's screw tabs (printed hole Ø 4.0, 5 deep). Assortment kits (e.g. 3DZWMAN 380 pcs) include them.</td></tr>
+    <tr><td>4</td><td><b>M3 × 8 socket-head (Allen) screws</b></td><td>Lid to tub. Not 10 mm: too long, bottoms out in the insert.</td></tr>
+    <tr><td>4</td><td>M4 heat-set inserts, <b>M4 × 5 × 5</b></td><td>Pressed into the lid from the outside for the mount (hole Ø 4.7, 6 deep).</td></tr>
+    <tr><td>4</td><td><b>M2 × 6 socket-head screws</b></td><td>Carrier plate to the board's four threaded brass inserts.</td></tr>
+    <tr><td>1</td><td>Mount with an <b>AMPS hole pattern (30 × 38 mm)</b></td><td>e.g. a 1" ball "AMPS" base for RAM-style arms, or a handlebar clamp with AMPS holes. Use a mechanical mount on a bike (vibration); a magnet alone is not enough.</td></tr>
+    <tr><td>4</td><td><b>M4 screws</b> for the mount</td><td>Length = mount base thickness + about 4 mm. Many AMPS kits include #8 screws, which do <b>not</b> fit M4 inserts.</td></tr>
+    <tr><td>~10 × 10 cm</td><td>Foam sheet, about 1.5 mm (EVA or neoprene, adhesive backed)</td><td>One layer in front of the battery, one behind it.</td></tr>
+    <tr><td>1</td><td>USB-C rubber dust plug</td><td>Covers the USB-C opening when unplugged.</td></tr>
+    <tr><td>2</td><td>Small rubber caps / plugs, about 4 mm</td><td>Cover the BOOT and RST access holes.</td></tr>
+    <tr><td>1</td><td>M5 adhesive pressure vent (optional)</td><td>Over the side vent hole; or seal it with silicone.</td></tr>
+    <tr><td>—</td><td>Filament</td><td><b>ASA</b> (best in sun and heat) or <b>PETG</b> for the case; <b>TPU</b> for the two gaskets. PLA only for a test fit (softens around 55–60 °C).</td></tr>
+  </table>
+</section>
+
+<!-- ============================ TOOLS ============================ -->
+<section>
+  <h2>3. Tools and supplies</h2>
+  <ul>
+    <li>Soldering iron, solder, and a heat-set insert tip (or a spare tip)</li>
+    <li>Multimeter (for the power checks before first power-up)</li>
+    <li>Wire stripper, flush cutters, tweezers, a needle (for re-pinning a plug)</li>
+    <li>Heat gun or lighter for heat-shrink</li>
+    <li>Allen keys: <b>2.5 mm</b> (M3), <b>1.5 mm</b> (M2), <b>3 mm</b> (M4 mount screws)</li>
+    <li>Hot glue gun or neutral-cure silicone</li>
+    <li>3D printer (or a printing service) and the filaments above</li>
+    <li>A computer (Windows, macOS or Linux) and a USB-C <b>data</b> cable</li>
+    <li>A paperclip (BOOT / RST through the case holes)</li>
+  </ul>
+  <div class="note">Optional, for later firmware (not used in this pre-release): a microSD card (4–32 GB) for ride recording.</div>
+</section>
+
+<!-- ============================ WIRING ============================ -->
+<section>
+  <h2>4. Wiring</h2>
+  <p>Five connections. The board is drawn from the <b>back</b>, the same way as Waveshare's pinout. Power comes only through the board's own USB-C port.</p>
+  <figure><img src="img/wiring.png" alt="Wiring diagram"><figcaption>Wiring diagram. Orange: battery + to the GPS. Black: ground. Green: GPS TX to board RXD. Blue: board TXD to GPS RX.</figcaption></figure>
+  <table>
+    <tr><th>From</th><th>To</th><th>Notes</th></tr>
+    <tr><td>Battery red +</td><td>Board BAT plug +</td><td>Check polarity first (see the warning in the parts list)</td></tr>
+    <tr><td>Battery black −</td><td>Board BAT plug −</td><td></td></tr>
+    <tr><td>GPS pad <b>V</b> (VCC)</td><td>Board header <b>BAT</b> pin</td><td>Battery voltage, there with or without USB. Not 3V3 (too low for the GPS), not VBUS (off when unplugged)</td></tr>
+    <tr><td>GPS pad <b>G</b> (GND)</td><td>UART plug <b>GND</b></td><td></td></tr>
+    <tr><td>GPS pad <b>T</b> (TX)</td><td>UART plug <b>RXD</b></td><td>Crossed: transmit goes to receive</td></tr>
+    <tr><td>GPS pad <b>R</b> (RX)</td><td>UART plug <b>TXD</b></td><td>Crossed</td></tr>
+    <tr><td>GPS pads C, D</td><td>nothing</td><td>Compass; leave empty</td></tr>
+  </table>
+</section>
+
+<section>
+  <h3>Where the connectors are</h3>
+  <div class="grid2">
+    <figure><img src="img/board-back-full.jpg" alt="Back of the board"><figcaption>Back of the board (USB-C at the top in this photo). UART plug: top left. I2C plug: top right. BAT/VBUS header: right. BAT socket: lower right.</figcaption></figure>
+    <figure><img src="img/board-uart-plug-closeup.jpg" alt="UART plug"><figcaption>UART plug ("UATR" on the board): <b>GND, 3V3, TXD, RXD</b> from the end nearest USB-C.</figcaption></figure>
+    <figure><img src="img/board-header-vbus-side-bat.jpg" alt="BAT header"><figcaption>BAT/VBUS header: outer row starts <b>BAT, VBUS, GND, IO16</b> at the end next to the RTC plug. BAT socket below with − and + marked.</figcaption></figure>
+    <figure><img src="img/gps-connector-labels.jpg" alt="GPS pads"><figcaption>GPS (shield side): the 6-pin plug and a row of solder pads, both labelled <b>D G T R V C</b> (D at the PPS/TX lights end).</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h3>Wiring step by step</h3>
+  <div class="step"><b class="n">1</b><div><b>GPS data cable.</b> Plug one of the board's 4-pin cables into the UART plug. Write down which wire colour sits at each label (GND, 3V3, TXD, RXD), then unplug it and cut off the far end. Strip about 3 mm of each wire.</div></div>
+  <div class="step"><b class="n">2</b><div><b>Solder to the GPS pads</b> (antenna side facing away from you): cable <b>GND → G</b>, cable <b>TXD → R</b>, cable <b>RXD → T</b>. Insulate the cable's <b>3V3</b> wire with heat-shrink; it is not used. Soldering to the pads instead of using the GPS's plug means nothing can shake loose.</div></div>
+  <div class="step"><b class="n">3</b><div><b>GPS power.</b> Either (a) solder a wire from pad <b>V</b> to a 1.27 mm male header pin and plug it into the header's <b>BAT</b> pin (first pin of the outer row, next to the RTC plug; a 2 × 2 piece of header sits straighter), or (b) <b>unplug the battery</b>, strip a 5 mm window in the middle of its red wire (don't cut it), solder the V wire there and heat-shrink it. Both are the same connection: the header BAT pin and the battery socket's + are joined on the board. Never let the bare red wire touch the black one.</div></div>
+  <div class="step"><b class="n">4</b><div><b>Check</b> there are no bare wires touching and that G, T, R and V are on the right pads.</div></div>
+  <div class="step"><b class="n">5</b><div><b>Battery.</b> Check polarity (red to +) and plug the battery in. The GPS runs from the battery pin, so it needs the battery connected.</div></div>
+  <div class="step"><b class="n">6</b><div><b>First power-up.</b> Plug USB-C into a computer. The board's <b>PWR</b> light comes on and <b>CHG</b> shows charging; the GPS's blue <b>TX</b> light blinks. Near a window, the red <b>PPS</b> light flashes once it has a fix (first time: up to a few minutes).</div></div>
+  <h3>Checks with a multimeter</h3>
+  <ul class="check">
+    <li>BAT pin to GND: battery voltage, 3.7–4.2 V, with or without USB</li>
+    <li>GPS pads V to G: the same battery voltage</li>
+    <li>GPS pad T to G with the GPS powered: about 3.3 V or less (safe for the board)</li>
+  </ul>
+</section>
+
+<!-- ============================ PRINTING ============================ -->
+<section>
+  <h2>5. 3D-printing the case</h2>
+  <p>Files are in <code>case/stl/</code> (millimetres). The design source is <code>case/case.scad</code> (OpenSCAD): every size is a named number at the top, so it can be adjusted and re-exported. A 3D model of the board (<code>docs/specs/waveshare/ESP32-S3-Touch-AMOLED-1_43.stp</code>) can be imported into CAD tools.</p>
+  <div class="grid3">
+    <figure><img src="img/preview-front.png" alt="Case front"><figcaption>Front: screen window, GPS pod on top.</figcaption></figure>
+    <figure><img src="img/preview-exploded.png" alt="Case exploded"><figcaption>Exploded: tub, carrier plate, lid.</figcaption></figure>
+    <figure><img src="img/preview-back.png" alt="Case back"><figcaption>Back: lid with AMPS mount holes.</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>File</th><th>Material</th><th>Orientation</th><th>Time (rough)</th></tr>
+    <tr><td><code>speedometer-case-fittest.stl</code> (print first)</td><td>anything</td><td>flat side down, as exported</td><td>30–45 min</td></tr>
+    <tr><td><code>speedometer-case-tub.stl</code></td><td>ASA / PETG</td><td>screen face down</td><td>3–5 h</td></tr>
+    <tr><td><code>speedometer-case-carrier.stl</code></td><td>ASA / PETG</td><td>flat side down</td><td>~20 min</td></tr>
+    <tr><td><code>speedometer-case-lid.stl</code></td><td>ASA / PETG</td><td>outside face down</td><td>1–1.5 h</td></tr>
+    <tr><td><code>speedometer-case-screengasket.stl</code></td><td>TPU</td><td>flat</td><td>~10 min</td></tr>
+    <tr><td><code>speedometer-case-lidgasket.stl</code></td><td>TPU</td><td>flat</td><td>~15 min</td></tr>
+  </table>
+  <p><b>Settings:</b> 0.2 mm layers, 3 walls, 20 % infill. No supports needed (the screw tabs have 45° undersides).</p>
+  <div class="note"><b>Fit test first.</b> The fit-test piece is the front 12 mm of the case: check the board drops into the ring, the screen is centred in the window, and the BOOT and RST holes line up. Also check your USB-C cable's plug body fits the 13 × 7.5 mm bottom opening.</div>
+</section>
+
+<!-- ============================ ASSEMBLY ============================ -->
+<section>
+  <h2>6. Assembly</h2>
+  <p>Flash the firmware (section 7) and test everything on the bench <b>before</b> closing the case.</p>
+  <div class="step"><b class="n">1</b><div><b>Inserts.</b> Press the four <b>M3</b> inserts into the tub's screw tabs and the four <b>M4</b> inserts into the lid from the outside, with the iron at your filament's insert temperature. Keep them straight; let them cool.</div></div>
+  <div class="step"><b class="n">2</b><div><b>Gaskets.</b> Lay the TPU screen gasket in the front of the tub and the lid gasket in the rim groove (optional for a test build).</div></div>
+  <div class="step"><b class="n">3</b><div><b>Board.</b> Put the board in screen first, USB-C toward the bottom opening. The ring inside centres it.</div></div>
+  <div class="step"><b class="n">4</b><div><b>Carrier plate.</b> Fit it on the back of the board and screw it to the board's four brass inserts with the <b>M2 × 6</b> screws. Snug, not tight. Peel off any tape covering an insert first.</div></div>
+  <div class="step"><b class="n">5</b><div><b>GPS.</b> Seat it in the pod on top with the <b>white ceramic antenna facing up / outward</b> (only plastic above it). Route its wires down through the carrier's top notch.</div></div>
+  <div class="step"><b class="n">6</b><div><b>Battery.</b> Foam layer, battery, foam layer behind the carrier; battery wires through the top-left notch. A dab of hot glue on the battery plug (it has no latch) and on the BAT pin wire.</div></div>
+  <div class="step"><b class="n">7</b><div><b>Close.</b> Check nothing is pinched, then fit the lid with four <b>M3 × 8</b> Allen screws.</div></div>
+  <div class="step"><b class="n">8</b><div><b>Mount.</b> Bolt your AMPS mount to the lid's M4 inserts. Fit the rubber caps on BOOT/RST and the dust plug on USB-C.</div></div>
+  <div class="warn"><b>Heat and LiPo safety:</b> mount it out of direct sun where possible. A LiPo should not be charged above about 45 °C and degrades above about 60 °C. Check now and then for swelling; replace a puffy battery. Use ASA or PETG, not PLA, for a case that lives on a bike.</div>
+</section>
+
+<!-- ============================ FLASHING ============================ -->
+<section>
+  <h2>7. Flashing the firmware</h2>
+  <p>The release firmware is in <code>firmware/speedometer/</code> on the <code>release/v0.1.0-pre</code> branch. It is built and uploaded with the free Arduino IDE.</p>
+  <h3>One-time set-up</h3>
+  <div class="step"><b class="n">1</b><div>Install <b>Arduino IDE 2</b> from <a href="https://www.arduino.cc/en/software">arduino.cc/en/software</a>. Accept the driver prompts.</div></div>
+  <div class="step"><b class="n">2</b><div><b>File → Preferences → Additional boards manager URLs</b>: <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></div></div>
+  <div class="step"><b class="n">3</b><div><b>Boards Manager</b> (left sidebar): search <b>esp32</b>, choose <b>esp32 by Espressif Systems</b>, pick version <b>3.3.12</b> from the drop-down, <b>Install</b>. (Waveshare tests this board on 3.3.12; newer versions may not compile.)</div></div>
+  <div class="step"><b class="n">4</b><div><b>Library Manager</b> (books icon): search <b>Arduino_GFX</b> and install <b>GFX Library for Arduino</b> by Moon On Our Nation (not "Adafruit GFX"). Accept "Install All" if asked.</div></div>
+  <h3>Download and open</h3>
+  <div class="step"><b class="n">5</b><div>Open <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.1.0-pre">github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.1.0-pre</a>, click <b>Code → Download ZIP</b>, and extract it (or download the source ZIP from the v0.1.0-pre.1 release page).</div></div>
+  <div class="step"><b class="n">6</b><div>In Arduino IDE: <b>File → Open → firmware → speedometer → speedometer.ino</b>. Several tabs open; that's correct.</div></div>
+  <h3>Board settings (Tools menu)</h3>
+  <table class="kv">
+    <tr><td>Board</td><td>esp32 → <b>ESP32S3 Dev Module</b></td></tr>
+    <tr><td>Port</td><td>the COM / tty port that appears when the board is plugged in</td></tr>
+    <tr><td>USB CDC On Boot</td><td><b>Enabled</b></td></tr>
+    <tr><td>Flash Size</td><td><b>16MB (128Mb)</b></td></tr>
+    <tr><td>PSRAM</td><td><b>OPI PSRAM</b></td></tr>
+    <tr><td>Partition Scheme</td><td><b>16M Flash (3MB APP/9.9MB FATFS)</b></td></tr>
+  </table>
+  <h3>Upload</h3>
+  <div class="step"><b class="n">7</b><div>Close the Serial Monitor if it's open, then click <b>Upload</b> (the round <b>→</b> button, second from the left). Not ✓ (only compiles) and not the bug icon (debugger). The first compile takes several minutes (the fonts are large).</div></div>
+  <div class="step"><b class="n">8</b><div>The Output tab ends with <b>"Hash of data verified … Hard resetting via RTS pin"</b>. The screen shows the RuckusHub start-up screen with the version, the dial sweeps, then the speedometer.</div></div>
+  <div class="note"><b>If it can't connect:</b> hold <b>BOOT</b>, tap <b>RST</b>, let go of BOOT, then Upload again; press RST after uploading. <b>"Port busy":</b> close the Serial Monitor. Serial Monitor (115200 baud) prints status every 5 seconds: frames per second, GPS fix, satellites, speed, battery, touch and screen timings.</div>
+</section>
+
+<!-- ============================ FEATURES ============================ -->
+<section>
+  <h2>8. Using the speedometer: every feature</h2>
+  <p class="muted" style="font-size:9pt">Screens below are from the design simulator; the device looks the same with the Barlow Condensed font.</p>
+  <div class="grid4 screen">
+    <figure><img src="img/screen-gauge.png" alt=""><figcaption>Dial, green zone</figcaption></figure>
+    <figure><img src="img/screen-gauge-red.png" alt=""><figcaption>Red zone with glow</figcaption></figure>
+    <figure><img src="img/screen-searching.png" alt=""><figcaption>Searching for satellites</figcaption></figure>
+    <figure><img src="img/screen-digits.png" alt=""><figcaption>Digits layout</figcaption></figure>
+  </div>
+  <h3>The main screen (Dial layout)</h3>
+  <table class="kv">
+    <tr><td>Arc gauge</td><td>270° dial from bottom-left, clockwise. Fills with your speed: <b>green</b> below 60 % of the top speed, <b>amber</b> to 85 %, <b>red</b> above. Moves smoothly toward each GPS reading (about 30 frames a second).</td></tr>
+    <tr><td>Glow</td><td>In the amber and red zones the lit arc gets a soft halo that grows with speed, with a gentle pulse in the red.</td></tr>
+    <tr><td>Big number</td><td>Speed in MPH or KM/H, updated 4 times a second so it can be read at a glance. Below 1 mph it shows 0 (GPS wobbles slightly when stopped).</td></tr>
+    <tr><td>Ticks and numbers</td><td>Every 10 (every 20 on a 160 dial), labelled every 20 (or 10 / 40 depending on the top speed).</td></tr>
+    <tr><td>Satellites</td><td>Dot and count at the top: <b>green</b> = position fix, <b>amber</b> = searching.</td></tr>
+    <tr><td>Battery</td><td>Icon and % under the satellites (amber below 20 %, red below 10 %).</td></tr>
+    <tr><td>MAX</td><td>Trip maximum, also a white tick on the arc. Only counts a speed held for half a second, so GPS jumps can't set it. Reset on the Trip max page.</td></tr>
+    <tr><td>Elevation</td><td>Mountain icon and height (feet with MPH, metres with KM/H), smoothed over about 3 s, rounded to 10 ft / 3 m. Can be hidden.</td></tr>
+    <tr><td>Searching</td><td>"--" and "Searching for satellites" until there is a fix (first fix after a long time off: up to about 30 s outdoors; then about 1 s).</td></tr>
+    <tr><td>Start-up</td><td>RuckusHub / GPS / Speedometer screen with the firmware version, then the dial sweeps to full and back (about 1.4 s), like dashboard needles.</td></tr>
+  </table>
+  <h3>Digits layout</h3>
+  <p>One huge number (white, turning amber and red in the upper zones), the unit under it, and "MAX nn   elevation" below; satellites and battery at the top. Choose it on the <b>Layout</b> settings page.</p>
+</section>
+
+<!-- ============================ SETTINGS ============================ -->
+<section>
+  <h2>9. Settings reference</h2>
+  <table class="kv">
+    <tr><td>Open settings</td><td><b>Press and hold the screen for 2 seconds</b> while stopped. A white ring fills ("Hold for settings"). While riding (held above 5 mph for 2 s) it shows "Stop to open settings".</td></tr>
+    <tr><td>Change page</td><td><b>Swipe left</b> (next) or <b>right</b> (previous). Pages wrap around. The dots at the top show where you are. Pages switch instantly (no tearing).</td></tr>
+    <tr><td>Change a value</td><td><b>Tap</b> the screen.</td></tr>
+    <tr><td>Round buttons</td><td><b>Hold</b> them (a red ring fills): Reset (1.5 s), Off (2 s).</td></tr>
+    <tr><td>Close</td><td>Automatically after <b>10 seconds</b> without a touch ("Closing in 3, 2, 1"), or when you start riding. Settings are saved and kept through power-off.</td></tr>
+  </table>
+  <div class="grid4 screen">
+    <figure><img src="img/screen-hold.png" alt=""><figcaption>Hold for settings</figcaption></figure>
+    <figure><img src="img/screen-p-units.png" alt=""><figcaption>Units</figcaption></figure>
+    <figure><img src="img/screen-p-gauge.png" alt=""><figcaption>Gauge top speed</figcaption></figure>
+    <figure><img src="img/screen-p-layout.png" alt=""><figcaption>Layout</figcaption></figure>
+    <figure><img src="img/screen-p-trip.png" alt=""><figcaption>Trip max</figcaption></figure>
+    <figure><img src="img/screen-p-bright.png" alt=""><figcaption>Brightness</figcaption></figure>
+    <figure><img src="img/screen-p-elev.png" alt=""><figcaption>Elevation</figcaption></figure>
+    <figure><img src="img/screen-p-power.png" alt=""><figcaption>Power</figcaption></figure>
+  </div>
+  <table>
+    <tr><th style="width:20%">Page</th><th style="width:30%">Choices</th><th>What it does</th></tr>
+    <tr><td>Units</td><td>MPH / KM/H (tap)</td><td>Speed, dial numbers, MAX; elevation switches between feet and metres.</td></tr>
+    <tr><td>Gauge top speed</td><td>40, 60, 80, 100, 120, 160, Auto (tap)</td><td>End of the dial. Auto picks the next scale above your all-time top speed × 1.15 (60 until you've ridden).</td></tr>
+    <tr><td>Layout</td><td>Dial / Digits (tap)</td><td>Arc gauge or one huge number.</td></tr>
+    <tr><td>Trip max</td><td>Shows the trip max; <b>hold Reset</b> 1.5 s</td><td>Sets MAX back to 0.</td></tr>
+    <tr><td>Brightness</td><td>Auto, Low, Medium, High (tap)</td><td>Auto follows the GPS time of day: full in daylight, medium at dawn/dusk, low at night ("Now: Day / Dusk / Night").</td></tr>
+    <tr><td>Elevation</td><td>Show / Hide (tap)</td><td>Elevation line on the main screen.</td></tr>
+    <tr><td>Theme</td><td>Black, Red, Orange, Gold, Green, Blue, Purple, Teal, Night, Auto (tap)</td><td>Background colour. Colour themes are dark behind the number and full colour at the rim; the arc sits on a dark band so green/amber/red always read. <b>Black</b> is best in sun and uses the least power (AMOLED black pixels are off). <b>Night</b> is all dim red. <b>Auto</b> = Black by day, Night after sunset.</td></tr>
+    <tr><td>Power</td><td>Battery %, voltage; <b>hold Off</b> 2 s</td><td>Saves, puts the GPS to sleep, turns the screen off and goes to deep sleep (see section 10).</td></tr>
+  </table>
+</section>
+
+<!-- ============================ POWER ============================ -->
+<section>
+  <h2>10. Power, battery and charging</h2>
+  <table class="kv">
+    <tr><td>Power source</td><td>USB-C 5 V only: a bike's USB socket, a charger or a power bank. Nothing is wired to the bike.</td></tr>
+    <tr><td>Charging</td><td>Whenever USB is plugged in (board CHG light).</td></tr>
+    <tr><td>Unplugged</td><td>Keeps running on the battery (a 1000 mAh battery gives several hours; Black theme and lower brightness last longest).</td></tr>
+    <tr><td>Turn off</td><td>Settings → Power → hold <b>Off</b> 2 s.</td></tr>
+    <tr><td>Turn on</td><td>Press <b>BOOT</b> (paperclip through the case hole), or <b>plug in USB</b>: while off it checks the battery every 10 s and turns on when the charger raises the voltage. If the battery is already full, the voltage may not rise: press BOOT.</td></tr>
+    <tr><td>Low battery</td><td>"Battery low" warning at about 10 %. Below 3.45 V for 10 s it saves and turns itself off.</td></tr>
+    <tr><td>While off</td><td>Deep sleep: screen off, GPS in backup mode (keeps satellite data for a fast fix). A small current still flows; a full battery should last weeks.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ MOUNTING ============================ -->
+<section>
+  <h2>11. Mounting and riding</h2>
+  <ul>
+    <li>Mount so the GPS pod (top) faces the sky with only plastic above it. Under a car roof it still worked from a centre console; on a bike, reception is best.</li>
+    <li>Use a mechanical mount (AMPS base + RAM-style arm or bar clamp) with rubber damping. Magnets alone can shake off.</li>
+    <li>Wait for a green satellite dot (ideally 8+ satellites) before riding off.</li>
+    <li>GPS speed is usually more accurate than a vehicle's own speedometer, which often reads 2–5 % high.</li>
+    <li>No signal in tunnels and garages; it shows "Searching" and recovers in seconds once outside.</li>
+    <li>Keep the USB-C dust plug and BOOT/RST caps fitted in rain.</li>
+  </ul>
+</section>
+
+<!-- ============================ TROUBLESHOOTING ============================ -->
+<section>
+  <h2>12. Troubleshooting</h2>
+  <table>
+    <tr><th style="width:32%">Problem</th><th>Fix</th></tr>
+    <tr><td>Compile error <code>Arduino_GFX_Library.h: No such file</code></td><td>Install "GFX Library for Arduino" by Moon On Our Nation (Library Manager, search Arduino_GFX).</td></tr>
+    <tr><td>Other compile errors</td><td>Check the ESP32 package is version <b>3.3.12</b> (Boards Manager).</td></tr>
+    <tr><td>"Could not open COMx, port busy"</td><td>Close the Serial Monitor; unplug/replug; re-select the port.</td></tr>
+    <tr><td>"esp_usb_jtag: could not find device"</td><td>That's the debugger: use the → Upload button instead.</td></tr>
+    <tr><td>Upload can't connect</td><td>Hold BOOT, tap RST, release BOOT, Upload; press RST after.</td></tr>
+    <tr><td>Blank screen after upload</td><td>Press RST. Check PSRAM = OPI PSRAM. Serial Monitor shows "Not enough memory" if it's wrong.</td></tr>
+    <tr><td>Picture garbled or flickering</td><td>In the <code>display_bsp.h</code> tab change <code>DISPLAY_SPI_MHZ 80</code> to <code>40</code> and upload.</td></tr>
+    <tr><td>Picture rotated</td><td><code>SCREEN_ROTATION</code> at the top of speedometer.ino: 1 = USB-C at the bottom; try 3 if upside down.</td></tr>
+    <tr><td>"--" / Searching for a long time</td><td>Go outside or near a window. Blue TX light on the GPS not blinking: no power (check V and G). Blinking: T and R swapped.</td></tr>
+    <tr><td>Doesn't wake on USB</td><td>Battery probably full (no voltage rise): press BOOT.</td></tr>
+    <tr><td>Speed shows small numbers while still</td><td>Normal GPS jitter is hidden below 1 mph; indoors it can be worse. Outside it settles.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ REFERENCE ============================ -->
+<section>
+  <h2>13. Technical reference</h2>
+  <table>
+    <tr><th>Function</th><th>ESP32-S3 GPIO</th></tr>
+    <tr><td>Display QSPI (SH8601 / CO5300)</td><td>CS 9, CLK 10, D0–D3 11–14, RST 21, TE 42 (tearing sync); 80 MHz link</td></tr>
+    <tr><td>Touch FT3168 (I2C 0x38)</td><td>SDA 47, SCL 48 (shared with IMU and RTC)</td></tr>
+    <tr><td>GPS UART (UART plug)</td><td>Board RXD = GPIO44 (from GPS T), TXD = GPIO43 (to GPS R)</td></tr>
+    <tr><td>Battery voltage</td><td>GPIO4 (ADC1 ch 3), on-board divider × 3</td></tr>
+    <tr><td>BOOT button / wake</td><td>GPIO0</td></tr>
+    <tr><td>SD card (later)</td><td>CS 38, MOSI 39, MISO 40, CLK 41</td></tr>
+    <tr><td>IMU / RTC interrupts</td><td>IMU INT 8, RTC INT 15</td></tr>
+  </table>
+  <table class="kv">
+    <tr><td>GPS set-up</td><td>Baud found automatically (38400 / 115200 / 9600). On start: 10 Hz (CFG-RATE-MEAS 100 ms), only RMC + GGA sentences (UBX-CFG-VALSET, RAM). At power-off: UBX-RXM-PMREQ backup mode.</td></tr>
+    <tr><td>Display pipeline</td><td>466 × 466 RGB565 frame in PSRAM; background (theme gradient + dial) cached per theme; smooth text from 4-bit anti-aliased Barlow Condensed bitmaps; smooth arcs from a pre-computed ring table; picture sent from core 0 (double-buffered) in sync with the panel's TE signal.</td></tr>
+    <tr><td>Settings storage</td><td>ESP32 flash (Preferences, namespace "speedo").</td></tr>
+    <tr><td>Hardware files</td><td><code>docs/specs/waveshare/</code>: board STEP model, dimension drawings, schematic (Apache 2.0).</td></tr>
+  </table>
+</section>
+
+<!-- ============================ LIMITATIONS ============================ -->
+<section>
+  <h2>14. Known limitations in this pre-release</h2>
+  <ul>
+    <li><b>Case:</b> version 2 was drawn from the makers' drawings and calipers but has not been fully test-fitted. Print the fit test first; small adjustments to <code>case.scad</code> may be needed (USB-C opening, BOOT/RST hole angles, GPS pod).</li>
+    <li><b>Wake on USB</b> relies on the battery voltage rising; with a full battery, use BOOT.</li>
+    <li><b>Battery %</b> is estimated from voltage and reads higher while charging.</li>
+    <li><b>Standby drain</b> (GPS backup mode + ESP32 deep sleep) has not been measured yet.</li>
+    <li><b>Not in this release:</b> ride recording to microSD, Bluetooth sync with the Speedometer phone app, RuckusHub upload, slope % (needs a pressure sensor).</li>
+    <li>The low-battery warning and automatic shutdown have not yet been seen on a real flat battery.</li>
+  </ul>
+
+  <h2 style="margin-top:8mm">15. Credits and licences</h2>
+  <ul>
+    <li>Screen driver files <code>esp_lcd_sh8601.c/.h</code> and <code>read_lcd_id_bsp.c/.h</code>, and the board's drawings, 3D model and schematic: Waveshare, Apache License 2.0.</li>
+    <li>Font: Barlow Condensed by Jeremy Tribby, SIL Open Font License 1.1 (<code>OFL.txt</code>).</li>
+    <li>Libraries: GFX Library for Arduino (moononournation); Arduino-ESP32 (Espressif).</li>
+    <li>Part of the RuckusHub ecosystem: <a href="https://ruckushub.me">ruckushub.me</a>.</li>
+  </ul>
+</section>
+
+</body>
+</html>
