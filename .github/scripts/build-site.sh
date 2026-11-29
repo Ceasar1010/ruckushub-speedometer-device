@@ -63,6 +63,12 @@ for pair in "stable:$stable" "beta:$beta"; do
     "$scripts/build-firmware.sh" "$wt/firmware/speedometer" "$dl/raw"
     for f in $(cd "$dl/raw" && ls); do cp "$dl/raw/$f" "$dl/speedometer-$f"; done
     gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$dl"/speedometer-*
+    # The build guide PDF from that tag, if the release doesn't have it yet
+    for pdf in "$wt"/docs/RuckusHub-Speedometer-Build-Guide-*.pdf; do
+      [ -f "$pdf" ] || continue
+      gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+        | grep -qx "$(basename "$pdf")" || gh release upload "$tag" -R "$GITHUB_REPOSITORY" "$pdf"
+    done
     git -C "$repo_dir" worktree remove --force "$wt"
   fi
   mkdir -p "$site/$ch"
