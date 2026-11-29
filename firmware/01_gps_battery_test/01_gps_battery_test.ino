@@ -88,7 +88,6 @@ void setup() {
   Serial.println("RuckusHub Speedometer - hardware test 1 (GPS + battery)");
   Serial.println("--------------------------------------------------------");
 
-  analogSetPinAttenuation(BAT_ADC_PIN, ADC_11db);
   Serial.printf("Battery: %.2f V\n", batteryVolts());
 
   for (long baud : BAUDS) {
