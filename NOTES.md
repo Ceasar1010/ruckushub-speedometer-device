@@ -543,6 +543,37 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   Performance with automatic 0-30/0-60, GPS & device). Trip resets at power-on or by
   holding the Trip page. Simulator updated to match.
 
+## Wireless (OTA) updates — planned, not started (agreed 29 Nov 2026)
+
+Owner approved this plan; build it later, in this order.
+
+**How:** two firmware slots (A/B). New firmware downloads into the unused slot, is checked,
+then the device restarts into it; if the new firmware fails to start it rolls back by itself
+(ESP-IDF app rollback: mark the new app valid only after it has started fine). The first
+OTA-capable firmware goes on by USB with **Tools → Partition Scheme** set to a two-slot
+scheme (e.g. "16M Flash (3MB APP/9.9MB FATFS)"); check the firmware (fonts are large) fits a slot.
+
+1. **GitHub builds the `.bin` (GitHub Actions, arduino-cli, ESP32 core 3.3.12):** every push
+   to `develop` replaces a rolling "Dev build" pre-release; every published release gets its
+   `.bin` (plus SHA-256) attached automatically.
+2. **Phone web page (fallback, no internet needed):** Update page in settings (stopped only)
+   → device starts its own Wi-Fi hotspot, shows name/password → phone opens the page →
+   upload a `.bin`, progress ring on screen. Same page stores home Wi-Fi for step 3.
+3. **GitHub check with an Update channel setting:**
+   - **Stable**: latest official release (`main`).
+   - **Beta**: pre-releases (`release/*`).
+   - **Dev**: the rolling `develop` build.
+   Shows "New: x.y.z (build abc1234)"; hold to install. Going to an older version asks first.
+   Dev builds show a "DEV" tag on start-up and the GPS & device page.
+
+**Rules:** only when stopped; on USB or battery above ~40 %; file checked (size + SHA-256)
+before switching; settings kept (warn if a build changes their format); Wi-Fi off except
+during an update; checks only when the Update page is opened. The repository must stay
+**public** (no GitHub password on the device).
+
+**Later:** updates through the Speedometer phone app over Bluetooth, when ride sync is built.
+Optional for development: ArduinoOTA (upload from Arduino IDE over Wi-Fi).
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
