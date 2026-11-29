@@ -535,11 +535,13 @@ void pageHoldDone(int p) {
   if (p == 6) powerOff("Turning off...");
 }
 
-void handleTouch() {
+// `now` is the loop's time for this frame. Using one clock reading for the whole frame
+// matters: with a fresher millis() here, "time since last touch" could come out
+// negative, wrap around to a huge number and close the settings at once.
+void handleTouch(unsigned long now) {
   int x = lastX, y = startY;
   static int missed = 0;
   bool down = readTouch(x, y);
-  unsigned long now = millis();
   // The touch chip sometimes skips a reading while the finger is still down.
   // Only count it as lifted after 4 empty readings in a row (about 0.1 s).
   if (down) missed = 0;
@@ -718,7 +720,8 @@ void drawSettings() {
     int cx = C + (i - (PAGES - 1) / 2.0f) * 20;
     gfx->fillCircle(cx, 88, i == page ? 6 : 5, i == page ? col.num : col.dim);
   }
-  unsigned long idle = millis() - lastTouchMs;
+  long idleSigned = (long)(millis() - lastTouchMs);
+  unsigned long idle = idleSigned > 0 ? (unsigned long)idleSigned : 0;
   if (!pressed && idle > 7000) {
     char buf[20];
     snprintf(buf, sizeof(buf), "Closing in %lu", (10000 - min(idle, 10000UL) + 999) / 1000);
@@ -832,7 +835,7 @@ void loop() {
     riding = false;
   }
 
-  handleTouch();
+  handleTouch(now);
 
   // Speed, trip max, elevation
   shownMph += (gpsMph - shownMph) * min(1.0f, dt * 8);
@@ -872,7 +875,7 @@ void loop() {
   if (settingsOpen) {
     float target = page * (float)S - dragX;
     viewX += (target - viewX) * (pressed ? 1.0f : min(1.0f, dt * 14));
-    bool idle = !pressed && now - lastTouchMs > 10000;
+    bool idle = !pressed && (long)(now - lastTouchMs) > 10000;
     if (idle || riding) {
       Serial.println(idle ? "Settings closed: 10 s without a touch" : "Settings closed: riding");
       settingsOpen = false;
