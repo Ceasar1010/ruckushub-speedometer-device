@@ -8,6 +8,8 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "driver/spi_master.h"
+#include "driver/gpio.h"
+#include "esp_timer.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_sh8601.h"
@@ -22,6 +24,7 @@
 #define PIN_LCD_DATA2 13
 #define PIN_LCD_DATA3 14
 #define PIN_LCD_RST 21
+#define PIN_LCD_TE 42   // "tearing effect": high while the screen is between redraws
 
 #define STRIP_ROWS 32  // rows sent per transfer (must be even: the panel wants even start/end)
 
@@ -75,7 +78,8 @@ uint8_t display_init(void)
                                                                DISPLAY_W * STRIP_ROWS * 2);
   ESP_ERROR_CHECK_WITHOUT_ABORT(spi_bus_initialize(LCD_HOST, &buscfg, SPI_DMA_CH_AUTO));
 
-  const esp_lcd_panel_io_spi_config_t io_config = SH8601_PANEL_IO_QSPI_CONFIG(PIN_LCD_CS, on_trans_done, NULL);
+  esp_lcd_panel_io_spi_config_t io_config = SH8601_PANEL_IO_QSPI_CONFIG(PIN_LCD_CS, on_trans_done, NULL);
+  io_config.pclk_hz = DISPLAY_SPI_MHZ * 1000 * 1000;
   sh8601_vendor_config_t vendor_config = {
     .flags = {
       .use_qspi_interface = 1,
@@ -98,6 +102,18 @@ uint8_t display_init(void)
   ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_panel_init(panel));
   ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_panel_disp_on_off(panel, true));
 
+  // Tearing-effect signal: ask the screen to pulse it between redraws, and listen on GPIO42.
+  uint8_t te_mode = 0x00;
+  esp_lcd_panel_io_tx_param(io, (0x02 << 24) | (0x35 << 8), &te_mode, 1);
+  gpio_config_t te_conf = {
+    .pin_bit_mask = 1ULL << PIN_LCD_TE,
+    .mode = GPIO_MODE_INPUT,
+    .pull_up_en = GPIO_PULLUP_DISABLE,
+    .pull_down_en = GPIO_PULLDOWN_DISABLE,
+    .intr_type = GPIO_INTR_DISABLE,
+  };
+  gpio_config(&te_conf);
+
   for (int i = 0; i < 2; i++) {
     strip[i] = (uint16_t *)heap_caps_malloc(DISPLAY_W * STRIP_ROWS * 2, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
     if (!strip[i]) ESP_LOGE(TAG, "no memory for the screen transfer buffer");
@@ -105,10 +121,19 @@ uint8_t display_init(void)
   return id;
 }
 
+// Wait for the start of the screen's quiet moment (TE going high), at most about 20 ms.
+static void wait_for_te(void)
+{
+  int64_t give_up = esp_timer_get_time() + 20000;
+  while (gpio_get_level(PIN_LCD_TE) == 1 && esp_timer_get_time() < give_up) {}
+  while (gpio_get_level(PIN_LCD_TE) == 0 && esp_timer_get_time() < give_up) {}
+}
+
 void display_push(const uint16_t *frame)
 {
   if (!panel || !strip[0] || !strip[1] || !frame) return;
   int b = 0;
+  wait_for_te();
   bool in_flight = false;
   for (int y = 0; y < DISPLAY_H; y += STRIP_ROWS) {
     int rows = (DISPLAY_H - y < STRIP_ROWS) ? (DISPLAY_H - y) : STRIP_ROWS;
