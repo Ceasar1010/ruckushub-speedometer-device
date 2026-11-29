@@ -141,6 +141,32 @@ The owner chose **USB-C only** for this version (see "Power and auto-off"). For 
 - Don't plug in a computer while the bike's converter is connected (two 5 V sources).
 - To confirm: Waveshare's schematic or wiki says VBUS on the header is the USB 5 V input.
 
+### Board: Waveshare's official files (29 Nov 2026)
+
+From https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43 (Apache 2.0). The
+mechanical drawings, 3D model (STEP, for Solidcraft) and schematic are copied into
+`docs/specs/waveshare/`. These are the authoritative numbers:
+
+- **Mounting holes: 4 × M2, 31.50 × 23.10 mm centre to centre.** 31.50 runs across (left
+  to right with USB-C at the bottom); 23.10 runs toward USB-C, split 11.50 (USB-C side)
+  and 11.60 (far side) from the centre. The 28.50 / 32.50 figures in the listing are other
+  features, not hole spacing. The case now uses 31.5 × 23.1.
+- Display module Ø 46.00, visible area Ø 36.75; Waveshare's own case is Ø 48 × 12.3.
+- **Pins (from the example code and schematic):**
+
+| Function | GPIO |
+| --- | --- |
+| Display QSPI (SH8601 / CO5300) | CS 9, CLK 10, D0–D3 11–14, RST 21, no backlight pin |
+| Touch FT3168 (I2C 0x38) | SDA 47, SCL 48 (shared with IMU and RTC) |
+| IMU QMI8658 / RTC PCF85063 | SDA 47, SCL 48; IMU INT 8, RTC INT 15 |
+| SD card | CS 38, MOSI 39, MISO 40, CLK 41 |
+| **Battery voltage** | **GPIO4** (ADC1 channel 3), on-board divider: battery = reading × 3 |
+| **UART plug (to the GPS)** | **TXD = GPIO43, RXD = GPIO44** (U0TXD / U0RXD) |
+| BOOT button | GPIO0 |
+
+- **No USB-detect pin on the board:** VBUS only feeds the charger. Detecting USB needs the
+  external divider (dropped for now) or the software method in "Power and auto-off".
+
 ### GPS: Beitian BE-880 (`docs/specs/gps-be880-*.png`)
 
 | | |
@@ -203,7 +229,7 @@ the header's **BAT** pin (see "Power and auto-off"; full steps in `docs/wiring.h
 - [x] Calipers on the battery (42.3 × 30.0) and the BE-880 (28.2 across, 10.6 thick).
 - [x] Board total thickness 11.34; top hole pair 31.10 outside (about 28 centre to centre).
 - [x] Battery thickness 7.74.
-- [ ] Board diameter; the hole pair beside USB-C; top-to-bottom hole spacing.
+- [x] Hole pattern 31.5 × 23.1 (Waveshare drawing); diameter 46.0.
 - [ ] Photos: both sides of the board, the BE-880, the battery plug next to the board's battery header.
 - [ ] Handlebar size (7/8" or 1") if a bar clamp is wanted instead of a RAM ball.
 
@@ -246,23 +272,27 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
   in settings turns it off (hold "Off" 2 s: saves the ride, GPS to sleep, screen off, deep
   sleep). **Press BOOT or plug in USB to turn it on.** A battery icon with % sits under the
   satellite count (lightning bolt while charging); "Battery low" at 10 %; at about 3 % it
-  saves and turns off by itself. Battery % needs the board's battery-voltage reading
-  (which GPIO: from Waveshare's demo code).
+  saves and turns off by itself. Battery % from the on-board divider on **GPIO4** (× 3).
 - **GPS power comes from the header's BAT pin** (battery voltage, 3.7–4.2 V, there with or
   without USB), not VBUS (dead when unplugged) and not 3V3 (too low for the BE-880).
   The GPS is then powered even when the speedometer is "off", so the code must put it in
   backup mode (UBX power-off command) before deep sleep; measure the drain once built.
-- The USB-sense divider reads the header's **VBUS** pin (the USB 5 V line), into **IO16**
-  (next to GND on the header). Used for the charging icon and to wake on plug-in.
-- USB sense: voltage divider from the board's 5 V / VBUS pin to a GPIO **between 0 and 21**
-  (only those can wake the ESP32-S3 from deep sleep):
+- **Decision (29 Nov 2026): no USB-sense divider for now** (add later if needed). The board
+  has no USB-detect pin, so **"plug in USB to turn it on" is done in software:** while off,
+  the chip wakes on a timer (about every 10 s, for a few milliseconds), reads the battery
+  voltage on GPIO4, and turns on if it has risen since power-off (the charger pushing it
+  up). Limits: a few seconds' delay; if the battery is already full the charger may not
+  raise the voltage, so press BOOT instead. BOOT always works. The charging icon also comes
+  from the battery voltage trend.
+- If that proves unreliable, the fix is the 2-resistor divider from VBUS into a GPIO
+  between 0 and 21 (IO16 is next to GND on the header):
 
   ```
-  5V/VBUS ── 100kΩ ──┬── GPIO (sense)
-                     │
-                   100kΩ
-                     │
-                    GND
+  VBUS ── 100kΩ ──┬── IO16
+                  │
+                100kΩ
+                  │
+                 GND
   ```
 - (Replaced: the earlier plan shut down 3 s after USB power went away.)
 - Bluetooth sync with the phone app works while it's on, plugged in or not.

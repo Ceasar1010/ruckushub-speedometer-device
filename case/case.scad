@@ -36,9 +36,9 @@ screen_d = 36.75;      // visible screen diameter (drawing)
 board_front_t = 6.2;   // glass + display + PCB (drawing)
 board_back_t = 5.2;    // measured: 11.34 total, glass to the tallest part on the back, minus the 6.2 above
 // M2 mounting holes, measured from the board centre, seen from the back (drawing; CHECK)
-hole_top_dx = 28.5;    // spacing of the top pair
+hole_top_dx = 31.5;    // spacing of the top pair (Waveshare drawing: 31.50 centre to centre)
 hole_top_y = 11.6;     // top pair above centre
-hole_bot_dx = 32.5;    // spacing of the bottom pair (CHECK: centre-to-centre or outside?)
+hole_bot_dx = 31.5;    // spacing of the bottom pair (same 31.50)
 hole_bot_y = -11.5;    // bottom pair below centre
 // Edge features, as an angle around the board seen from the back
 // (0 = right, 90 = top, -90 = bottom). PHOTO, CHECK on the real board.
