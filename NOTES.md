@@ -485,6 +485,14 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   bottom, as in the case. Trip max now needs a speed held for 0.5 s (GPS jitter of 2–3 mph
   while still had set it to 3).
 
+- **29 Nov 2026, test 3 (`firmware/03_settings`): settings work.** Fixed on the way:
+  settings closing at once (a clock-reading mix-up made "time since last touch" wrap
+  around), indoor GPS jitter counting as "riding" (now: held 5 mph for 2 s), forgiving
+  touch reads, tearing during swipes (TE sync on GPIO42 + 80 MHz screen link + pages
+  that switch instantly). Owner tested hold-to-open, swiping, the 10 s auto-close: all
+  good. Themes trimmed to Black, Red, Orange, Gold, Green, Blue, Purple, Teal, Night,
+  Auto. Still to try: power off / BOOT and USB wake, brightness, units, battery low.
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
