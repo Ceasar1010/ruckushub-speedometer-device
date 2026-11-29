@@ -491,7 +491,9 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   touch reads, tearing during swipes (TE sync on GPIO42 + 80 MHz screen link + pages
   that switch instantly). Owner tested hold-to-open, swiping, the 10 s auto-close: all
   good. Themes trimmed to Black, Red, Orange, Gold, Green, Blue, Purple, Teal, Night,
-  Auto. Still to try: power off / BOOT and USB wake, brightness, units, battery low.
+  Auto. Then confirmed by the owner: **power off, wake on BOOT, wake on USB plug-in
+  (the software battery-voltage check works), settings kept through power-off,
+  brightness, MPH/KM/H**. Not yet seen: battery low warning and empty shutdown.
 
 ## Firmware plan (`firmware/`, not started)
 
