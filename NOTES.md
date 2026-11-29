@@ -506,6 +506,8 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   Barlow Condensed text (4-bit anti-aliased bitmaps generated from the font files,
   OFL licence included), smooth dial arcs (a pixel table of the ring with coverage and
   soft ends), and the screen push moved to core 0 so drawing and sending overlap.
+  **Owner on the device: "looks great, nice and smooth with the swipe and clean all the
+  way around."** Test 4 is the current firmware.
 
 ## Firmware plan (`firmware/`, not started)
 
