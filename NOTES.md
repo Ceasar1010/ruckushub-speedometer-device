@@ -496,6 +496,11 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   (the software battery-voltage check works), settings kept through power-off,
   brightness, MPH/KM/H**. Not yet seen: battery low warning and empty shutdown.
 
+- **29 Nov 2026, first road test (test 3 firmware, out of the case): passed.** Driven in a
+  Jeep, lying on the centre console. Owner: "works great", lag "nominal and on point";
+  the GPS held its satellites from the console (under the roof). Speed response with
+  10 Hz GPS + arc easing + 4 Hz number feels right: keep these settings.
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
