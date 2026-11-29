@@ -12,6 +12,10 @@ are marked "Pre-release".
 
 ## Cutting a release (what Claude or the owner does)
 
+Note: Claude's cloud sessions can push branches but not tags or GitHub Releases, so the
+owner creates the tag and release on github.com (Releases → Draft a new release → choose
+or type the tag, target the release branch, attach the PDF, tick "Set as a pre-release").
+
 1. Work on `develop` until it's ready; test it on the device.
 2. Update `FW_VERSION` in `firmware/speedometer/speedometer.ino`, `CHANGELOG.md`, and the
    build guide (`docs/build-guide/build-guide.html`), then regenerate the PDF.

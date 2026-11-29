@@ -518,7 +518,8 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   way around."** Test 4 is the current firmware.
 
 - **29 Nov 2026: first pre-release v0.1.0-pre.1** (branch `release/v0.1.0-pre`, tag
-  `v0.1.0-pre.1`, GitHub pre-release created as a draft until the owner has flashed it).
+  `v0.1.0-pre.1`; the tag and the GitHub pre-release are made by the owner on github.com,
+  because this environment can't push tags or create releases).
   Firmware `firmware/speedometer/` (= test 5 + version on the start-up screen). Build
   guide PDF in `docs/`. From now on: work on `develop` (see RELEASES.md). Amazon links
   for the parts (owner): battery https://link.amazon/B07fdY5bA, screen/ESP32
