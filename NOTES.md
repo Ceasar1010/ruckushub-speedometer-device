@@ -80,9 +80,8 @@ Things this tells us:
   else; we use the SD card for ride recording.
 - GPIO0 is the BOOT button (backup settings button).
 - Native USB (USB_N / USB_P on the header), so the UART connector is free for the GPS.
-- **A 5V pin is on the left header**, needed for the USB-sense divider and for the GPS
-  (below). Check with a multimeter that it reads about 5 V on USB and about 0 V on
-  battery alone.
+- **A 5V pin (printed VBUS on the board) and a BAT pin are on the left header.** VBUS feeds
+  the USB-sense divider; BAT powers the GPS (see "Power and auto-off").
 - Free GPIOs that can wake from deep sleep (0–21) for the USB-sense pin: GPIO1, 2, 3,
   5, 6, 7, 16, 17 (BAT/VBUS header; the board prints IO16 where the listing says GPIO18).
 - Still unknown: which GPIO numbers the UART connector's TXD/RXD use, the I2C
