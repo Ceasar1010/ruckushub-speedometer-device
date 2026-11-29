@@ -113,12 +113,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           <button aria-pressed="true" data-skin="black">Black</button>
           <button aria-pressed="false" data-skin="red">Red</button>
           <button aria-pressed="false" data-skin="orange">Orange</button>
-          <button aria-pressed="false" data-skin="yellow">Yellow</button>
+          <button aria-pressed="false" data-skin="gold">Gold</button>
           <button aria-pressed="false" data-skin="green">Green</button>
           <button aria-pressed="false" data-skin="blue">Blue</button>
           <button aria-pressed="false" data-skin="purple">Purple</button>
           <button aria-pressed="false" data-skin="white">White</button>
-          <button aria-pressed="false" data-skin="hiviz">Hi-Viz</button>
+          <button aria-pressed="false" data-skin="teal">Teal</button>
           <button aria-pressed="false" data-skin="ruckus">Ruckus</button>
           <button aria-pressed="false" data-skin="night">Night</button>
           <button aria-pressed="false" data-skin="auto">Auto</button>
@@ -140,7 +140,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <div><h2>Power</h2><p>USB charges the battery; unplugged, it keeps running. Settings, Power page: hold Off for 2 s to save the trip and turn off. Press BOOT or plug in USB to turn on. At 10 % it warns; when the battery is empty it saves and turns off by itself.</p></div>
     <div><h2>Settings</h2><p>Hold the screen 2 s while stopped. Swipe between Units, Gauge top speed, Trip max and Brightness. It closes after 10 s untouched, or as soon as you move.</p></div>
     <div><h2>Elevation</h2><p>From the GPS. Its height reading wobbles by several metres, so the screen shows a 3 s smoothed value, rounded to 10 ft (or 3 m). The simulated ride rolls over hills as you go.</p></div>
-    <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off. White, Yellow and Hi-Viz use the most.</p></div>
+    <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off. White uses the most.</p></div>
     <div><h2>Porting</h2><p>The drawing uses only arcs, lines and text, so it maps directly onto Arduino_GFX or LVGL calls on the real board.</p></div>
   </div>
 </div>
@@ -164,16 +164,16 @@ const THEMES={
   black:{...BASE,name:'Black'},
   red:colour('Red','#3a0207','#d0101f','#ffc2c7'),
   orange:colour('Orange','#3d1400','#f06a0f','#ffd3b3'),
-  yellow:{...BASE,...LIGHT,name:'Yellow',bg0:'#fff27a',bg1:'#ffc800'},
+  gold:colour('Gold','#2e2200','#c99a00','#ffe9a8'),
   green:colour('Green','#032614','#0f9d48','#bff0d2'),
   blue:colour('Blue','#03133d','#1760e6','#c4d6ff'),
   purple:colour('Purple','#1f0838','#7a2fd0','#e0ccff'),
   white:{...BASE,...LIGHT,name:'White',bg0:'#ffffff',bg1:'#e2e4e8'},
-  hiviz:{...BASE,...LIGHT,name:'Hi-Viz',bg0:'#f4ff85',bg1:'#c8f000'},
+  teal:colour('Teal','#02292a','#0e9f9b','#b5f2ee'),
   ruckus:{...BASE,name:'Ruckus',bg0:'#28282c',bg1:'#0a0a0b',track:'#2c2c31',label:'#a3a3a8',ring:'#ff6a13',unit:'#ff6a13'},
   night:{...BASE,name:'Night',track:'#1c0907',tickMaj:'#a3372f',tickMin:'#4a1714',label:'#8a2e27',sub:'#a3372f',num:'#ff4a3d',dim:'#4a1714',edge:'#3a1210',ok:'#c0392b',warn:'#e0533f',zones:['#7d241d','#b8352a','#ff3b30']},
 };
-const SKINS=['black','red','orange','yellow','green','blue','purple','white','hiviz','ruckus','night','auto'];
+const SKINS=['black','red','orange','gold','green','blue','purple','white','teal','ruckus','night','auto'];
 const veil=a=>TH().light?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';
 const skinKey=()=>st.theme==='auto'?(st.night?'night':'black'):st.theme;
 const TH=()=>THEMES[skinKey()];
