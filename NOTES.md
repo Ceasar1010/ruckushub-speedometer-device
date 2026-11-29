@@ -501,6 +501,12 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   the GPS held its satellites from the console (under the roof). Speed response with
   10 Hz GPS + arc easing + 4 Hz number feels right: keep these settings.
 
+- **29 Nov 2026: owner's priority is the interface (look and performance); ride
+  recording and the RuckusHub link are on hold.** Test 4 (`firmware/04_ui`): smooth
+  Barlow Condensed text (4-bit anti-aliased bitmaps generated from the font files,
+  OFL licence included), smooth dial arcs (a pixel table of the ring with coverage and
+  soft ends), and the screen push moved to core 0 so drawing and sending overlap.
+
 ## Firmware plan (`firmware/`, not started)
 
 Arduino (ESP32 core), board settings: ESP32S3 Dev Module, PSRAM OPI/QSPI per Waveshare,
