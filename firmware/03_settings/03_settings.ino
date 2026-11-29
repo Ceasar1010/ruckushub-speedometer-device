@@ -204,6 +204,18 @@ int splitFields(const String &line, String fields[], int maxFields) {
 float recentMph[5] = {0, 0, 0, 0, 0};
 int recentIdx = 0;
 
+// Speed held for the last half second (the lowest of the last 5 readings).
+// GPS jitter while standing still can't fake this.
+float heldMph() {
+  float h = recentMph[0];
+  for (int i = 1; i < 5; i++) h = min(h, recentMph[i]);
+  return h;
+}
+
+// Really riding: held above 5 mph for 2 seconds (updated each frame in loop()).
+bool riding = false;
+unsigned long ridingSince = 0;
+
 void handleSentence(const String &line) {
   if (!line.startsWith("$G") || line.length() < 7) return;
   String f[20];
@@ -518,7 +530,7 @@ void handleTouch() {
     startX = lastX = x; startY = y; pressMs = now; lastTouchMs = now;
     holdKind = 0;
     if (!settingsOpen) {
-      if (shownMph >= 3) toast("Stop to open settings");
+      if (riding) toast("Stop to open settings");
       else holdKind = 1;
     } else if (pageHasButton(page) && abs(x - C) < 56 && abs(y - BTN_Y) < 56) {
       holdKind = 2;
@@ -527,7 +539,7 @@ void handleTouch() {
     lastX = x; lastTouchMs = now;
     if (abs(x - startX) > 20 || abs(y - startY) > 20) holdKind = 0;
     if (settingsOpen && !used) dragX = x - startX;
-    if (holdKind == 1 && shownMph >= 3) { holdKind = 0; toast("Stop to open settings"); }
+    if (holdKind == 1 && riding) { holdKind = 0; toast("Stop to open settings"); }
     if (holdKind == 1 && now - pressMs >= 2000) {
       settingsOpen = true; page = 0; viewX = 0; dragX = 0; holdKind = 0; used = true;
     }
@@ -784,6 +796,15 @@ void loop() {
   float dt = (now - lastFrame) / 1000.0f;
   lastFrame = now;
 
+  // Riding = held above 5 mph for 2 s (so GPS jitter indoors doesn't count)
+  if (haveFix && heldMph() >= 5) {
+    if (!ridingSince) ridingSince = now;
+    riding = now - ridingSince >= 2000;
+  } else {
+    ridingSince = 0;
+    riding = false;
+  }
+
   handleTouch();
 
   // Speed, trip max, elevation
@@ -797,9 +818,7 @@ void loop() {
     numberMph = (int)roundf(shownMph * unitK());
     if (shownMph < 1) numberMph = 0;
     if (haveFix) {
-      float held = recentMph[0];
-      for (int i = 1; i < 5; i++) held = min(held, recentMph[i]);
-      tripMaxMph = max(tripMaxMph, held);
+      tripMaxMph = max(tripMaxMph, heldMph());
       if (tripMaxMph > allTimeMaxMph + 1) { allTimeMaxMph = tripMaxMph; }
     }
     if (!isnan(altSmoothM)) {
@@ -826,7 +845,9 @@ void loop() {
   if (settingsOpen) {
     float target = page * (float)S - dragX;
     viewX += (target - viewX) * (pressed ? 1.0f : min(1.0f, dt * 14));
-    if ((!pressed && now - lastTouchMs > 10000) || shownMph >= 3) {
+    bool idle = !pressed && now - lastTouchMs > 10000;
+    if (idle || riding) {
+      Serial.println(idle ? "Settings closed: 10 s without a touch" : "Settings closed: riding");
       settingsOpen = false;
       saveSettings();
     }
