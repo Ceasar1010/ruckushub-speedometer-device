@@ -526,8 +526,10 @@ Version 1 (square, placeholder sizes, BN-220 pod) is in the git history.
   for the parts (owner): battery https://link.amazon/B07fdY5bA, screen/ESP32
   https://link.amazon/B03H7hzI5, GPS https://link.amazon/B00SErirZ.
 
-- **29 Nov 2026, battery:** owner ran it about 3 hours in a car; the battery dropped
-  only about 20 % (to confirm: on USB or battery alone? Alone would mean roughly 12–15 h).
+- **29 Nov 2026, battery:** 3-hour drive **on battery alone** (Dial layout, 10 Hz GPS,
+  screen on throughout): the battery % dropped about **30 %**, so roughly **10 % an hour,
+  about 10 hours per charge** with the 1000 mAh 803040. (The % is estimated from voltage,
+  so treat it as approximate; a full run-down test would confirm it.)
 - **Development (develop, 0.2.0-dev):** Speed Test layout (##.##, MAX from the middle of
   the last three 10 Hz readings, double-tap to reset), info screens on swipe-left (Trip,
   Performance with automatic 0-30/0-60, GPS & device). Trip resets at power-on or by
