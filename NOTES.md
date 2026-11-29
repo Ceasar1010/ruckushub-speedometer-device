@@ -406,7 +406,7 @@ Three printed parts:
    **4 × M2 holes** (short posts reach past the 4 mm of parts on the board's back). Notches
    for the right-angle USB-C plug (bottom), the GPS wires (top) and the battery wires (BAT,
    top left).
-3. **Lid** (7 mm thick): gasket groove, 4 countersunk **M3** screws into **M3 heat-set
+3. **Lid** (7 mm thick): gasket groove, 4 socket-head (Allen) **M3** screws into **M3 heat-set
    inserts** in the tub's ears, and the **AMPS pattern (30 × 38 mm)** as 4 **M4 heat-set
    inserts** facing out, so a RAM 1" ball base or bar clamp bolts straight on without
    opening the case.
@@ -418,13 +418,13 @@ The kit's rule for printed holes: hole diameter = its "D3", hole depth = insert 
 | Where | What | Hole in the print |
 | --- | --- | --- |
 | Tub ears (4) | M3 inserts, M3 × 4 × 4.2 | Ø 4.0, 5 deep, 1.6 wall (as drawn) |
-| Lid → tub (4) | M3 countersunk screws, **10 mm** long | Ø 3.4 through, countersink Ø 6.2 |
+| Lid → tub (4) | **M3 socket-head (Allen) screws, 8 mm** long (head sits in a pocket; 10 mm would bottom out in the insert hole) | Ø 3.4 through, flat-bottomed pocket Ø 6.2 × 3.4 deep for the head |
 | Lid, mount (4) | M4 inserts, M4 × 5 × 5, from the outside face | Ø 4.7, 6 deep |
 | Mount → lid (4) | M4 screws, length = mount base thickness + 4 mm | (in the insert) |
 | Board → carrier (4) | **M2 screws, about 6 mm** (not in the kit: buy a few) | Ø 2.3 through, counterbore Ø 4.2 |
 
-- If the M3 screws on hand aren't countersunk (flat-head), the lid's countersinks should
-  become counterbores: change `lid_head_d` and the countersink line in `lid()`.
+- Owner's screws are socket-head (Allen), not countersunk: the lid has flat-bottomed
+  pockets (counterbores) so the heads sit just below the surface (29 Nov 2026).
 - The board's M2 holes are drawn "M2.00-H4" and look like brass in the photo, so they are
   probably threaded. CHECK on the board. If they aren't threaded, there is likely no room
   for nuts between the board and the display; the fallback is to clamp the board's edge

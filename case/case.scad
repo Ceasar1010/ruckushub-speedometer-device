@@ -12,7 +12,7 @@
 //   inside: board, screwed by its 4 M2 holes to a printed CARRIER plate;
 //           behind the carrier: foam, battery, foam
 //   top:    GPS pod for the BE-880, antenna facing up (+Y), only plastic above it
-//   back:   lid on 4 x M3 screws into M3 heat-set inserts in the ears, gasket groove,
+//   back:   lid on 4 x M3 socket-head (Allen) screws into M3 heat-set inserts in the ears, gasket groove,
 //           AMPS mount pattern into 4 x M4 heat-set inserts
 //   bottom: opening for a standard USB-C cable, plugged straight into the board's port
 //           (USB-C is the only power input; nothing is wired to the bike)
@@ -72,7 +72,8 @@ m3_insert_hole = 4.0;  m3_insert_len = 4;  m3_insert_wall = 1.6;
 m4_insert_hole = 4.7;  m4_insert_len = 5;
 ear_d = 10;            // lid screw ears
 lid_screw_d = 3.4;     // M3 clearance
-lid_head_d = 6.2;      // M3 countersunk head
+lid_head_d = 6.2;      // M3 socket head (Allen) is 5.5 across: flat-bottomed pocket for it
+lid_head_h = 3.4;      // M3 socket head is 3.0 tall: sits just below the surface
 ear_angles = [20, 160, 240, 300];
 groove_w = 1.6;  groove_d = 1.2;
 amps = true;  amps_x = 30;  amps_y = 38;   // AMPS pattern, M4 inserts from the outside
@@ -210,7 +211,7 @@ module lid() {
     }
     for (a = ear_angles) {
       translate([each ear_pos(a), -3]) cylinder(d = lid_screw_d, h = lid_t + 4);
-      translate([each ear_pos(a), lid_t - 1.6]) cylinder(d1 = lid_screw_d, d2 = lid_head_d, h = 1.61);
+      translate([each ear_pos(a), lid_t - lid_head_h]) cylinder(d = lid_head_d, h = lid_head_h + 0.01);  // counterbore
     }
     if (amps) for (sx = [-1, 1], sy = [-1, 1]) translate([sx * amps_x / 2, sy * amps_y / 2]) {
       translate([0, 0, lid_t - (m4_insert_len + 1)]) cylinder(d = m4_insert_hole, h = m4_insert_len + 1.01);
