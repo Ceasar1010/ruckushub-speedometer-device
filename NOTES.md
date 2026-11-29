@@ -156,7 +156,7 @@ mechanical drawings, 3D model (STEP, for Solidcraft) and schematic are copied in
 
 | Function | GPIO |
 | --- | --- |
-| Display QSPI (SH8601 / CO5300) | CS 9, CLK 10, D0–D3 11–14, RST 21, no backlight pin |
+| Display QSPI (SH8601 / CO5300) | CS 9, CLK 10, D0–D3 11–14, RST 21, **TE (tearing effect) 42**, no backlight pin |
 | Touch FT3168 (I2C 0x38) | SDA 47, SCL 48 (shared with IMU and RTC) |
 | IMU QMI8658 / RTC PCF85063 | SDA 47, SCL 48; IMU INT 8, RTC INT 15 |
 | SD card | CS 38, MOSI 39, MISO 40, CLK 41 |
