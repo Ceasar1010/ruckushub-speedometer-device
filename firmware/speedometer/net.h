@@ -20,7 +20,8 @@ void netWifiSsid(char *out, size_t n);
 // Set-up: the speedometer makes its own Wi-Fi network; a phone joins it and opens a page.
 void netStartPortal();
 void netStopPortal();
-bool netPortalActive();
+bool netPortalActive();          // starting or running
+bool netPortalReady();           // the set-up network is up (name and password valid)
 const char *netPortalSsid();
 const char *netPortalPass();
 

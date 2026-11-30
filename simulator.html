@@ -311,8 +311,8 @@ const PAGES=[
     hint:'Tap to change',tap:()=>{if(net.hub!=='linked')return toast('Link RuckusHub first');const ids=[-1,...net.bikes.map(b=>b.id)];net.bike=ids[(ids.indexOf(net.bike)+1)%ids.length]}},
   {name:'Wi-Fi',val:()=>!net.wifiSet?'NOT SET':net.wifiOn?'ON':'OFF',sub:()=>!net.wifiSet?'Set up from your phone':!net.wifiOn?net.ssid:netConn()?net.ssid+'  strong':'Looking for '+net.ssid,
     tap:()=>{if(net.portal)return;if(!net.wifiSet)return toast('Hold Set up first');net.wifiOn=!net.wifiOn},
-    hold:{label:()=>net.portal?'Stop':'Set up',hint:()=>net.portal?'Hold to stop':!net.wifiSet?'Hold to set up':net.wifiOn?'Tap to turn off':'Tap to turn on',secs:1.5,
-      act:()=>{if(net.portal)net.portal=false;else{net.portal=true;net.portalAt=st.t}}}},
+    hold:{label:()=>!net.portal?'Set up':st.t-net.portalAt<2.5?'Wait':'Stop',hint:()=>net.portal?(st.t-net.portalAt<2.5?'Please wait':'Hold to stop'):!net.wifiSet?'Hold to set up':net.wifiOn?'Tap to turn off':'Tap to turn on',secs:1.5,
+      act:()=>{if(net.portal){if(st.t-net.portalAt>=2.5)net.portal=false}else{net.portal=true;net.portalAt=st.t}}}},
   {name:'RuckusHub',val:()=>net.hub==='linked'?net.name:net.hub==='none'?'NOT LINKED':net.hub==='getting'?'...':net.code,
     sub:()=>net.hub==='linked'?(net.uploading?'Uploading a ride...':ridesWaiting()?ridesWaiting()+' ride'+(ridesWaiting()===1?'':'s')+' to upload':(net.msg||'All rides uploaded')):net.hub==='none'?(net.msg||'Link to upload your rides'):net.hub==='getting'?'Getting a code':'Type it at ruckushub.me/link',
     hold:{label:()=>net.hub==='linked'?'Unlink':net.hub==='none'?'Link':'Cancel',hint:()=>net.hub==='linked'?'Hold 2 s to unlink':net.hub==='none'?'Hold to link':'Hold to cancel',secs:()=>net.hub==='linked'?2:1.5,
@@ -359,7 +359,9 @@ function drawSettings(){
     g.save();g.translate(-x,0);
     text(P.name,C,140,34,TH().label,600);
     const vy=P.hold?C+18:C+38;
-    if(P.name==='Wi-Fi'&&net.portal){
+    if(P.name==='Wi-Fi'&&net.portal&&st.t-net.portalAt<2.5){
+      text('Starting Wi-Fi set-up...',C,222,34,TH().num,600);text('Looking for nearby networks',C,262,24,TH().label,600);
+    }else if(P.name==='Wi-Fi'&&net.portal){
       text('On your phone, join this Wi-Fi:',C,184,24,TH().label,600);text('RuckusHub-Speedo-4F2A',C,222,34,TH().num,600);
       text('Password  48213907',C,260,34,TH().num,600);text('A page opens (or go to 192.168.4.1)',C,296,24,TH().label,600);
     }else{
@@ -466,7 +468,7 @@ function frame(now){
   $('battOut').textContent=(st.usb?'Charging ':'Battery ')+Math.round(st.batt)+' %';
   if(ui.open&&((!pr.down&&st.t-ui.lastTouch>10&&!pageBusy())||st.shown>=3||st.power!=='on')){ui.open=false;ui.drag=0}
   // Wi-Fi set-up and linking (simulated phone), ride recording and upload
-  if(net.portal&&st.t-net.portalAt>8){net.portal=false;net.wifiSet=true;net.wifiOn=true;toast('Wi-Fi saved')}
+  if(net.portal&&st.t-net.portalAt>10){net.portal=false;net.wifiSet=true;net.wifiOn=true;toast('Wi-Fi saved')}
   if(net.hub==='getting'&&st.t-net.hubAt>1.2){net.hub='code';net.hubAt=st.t}
   if(net.hub==='code'&&st.t-net.hubAt>7){net.hub='linked';toast('Linked to RuckusHub')}
   const moving=st.fix&&st.t>=st.fixAt&&st.gpsMph>=1;

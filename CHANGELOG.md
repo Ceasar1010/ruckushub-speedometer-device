@@ -12,6 +12,11 @@
   rides upload by themselves over home Wi-Fi when you're stopped.
 - Fix: Wi-Fi set-up closed itself right after showing the network name (clock read
   before the network scan made the 10-minute limit look already used up).
+- Fix: Wi-Fi set-up still switched itself off. While it scanned for networks (a few
+  seconds) the page showed "NOT SET" again, and holding again (or a touch hiccup during
+  a long hold) pressed the button that had become "Stop". Now it shows "Starting Wi-Fi
+  set-up...", the button says "Wait" until the network is up, and after any round button
+  fires, new holds are ignored for 2.5 s.
 
 ## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
 

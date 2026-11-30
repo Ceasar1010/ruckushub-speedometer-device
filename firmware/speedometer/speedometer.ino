@@ -878,7 +878,8 @@ unsigned long lastTapMs = 0;      // for double-tap (Speed Test: reset MAX)
 
 // Touch gesture state
 bool pressed = false, used = false;
-int holdKind = 0;                  // 0 none, 1 open settings, 2 round button on a page
+int holdKind = 0;
+unsigned long holdBlockUntil = 0;  // no new button holds until then (see pageHoldDone)                  // 0 none, 1 open settings, 2 round button on a page
 int startX = 0, startY = 0, lastX = 0;
 unsigned long pressMs = 0;
 const int BTN_Y = C + 128;
@@ -887,7 +888,7 @@ bool pageHasButton(int p) { return p == P_TRIP || p == P_WIFI || p == P_HUB || p
 float pageHoldSecs(int p) { return p == P_POWER || (p == P_HUB && netHubState() == HUB_LINKED) ? 2.0f : 1.5f; }
 const char *pageButtonLabel(int p) {
   if (p == P_POWER) return "Off";
-  if (p == P_WIFI) return netPortalActive() ? "Stop" : "Set up";
+  if (p == P_WIFI) return netPortalReady() ? "Stop" : netPortalActive() ? "Wait" : "Set up";
   if (p == P_HUB) return netHubState() == HUB_LINKED ? "Unlink" : netHubState() == HUB_NONE ? "Link" : "Cancel";
   return "Reset";
 }
@@ -923,7 +924,7 @@ void pageTap(int p) {
 void pageHoldDone(int p) {
   if (p == P_TRIP) { tripMaxMph = 0; toast("Trip max reset"); }
   if (p == P_POWER) powerOff("Turning off...");
-  if (p == P_WIFI) { if (netPortalActive()) netStopPortal(); else netStartPortal(); }
+  if (p == P_WIFI) { if (netPortalReady()) netStopPortal(); else if (!netPortalActive()) netStartPortal(); }
   if (p == P_HUB) {
     int h = netHubState();
     if (h == HUB_LINKED) { netUnlink(); toast("Unlinked"); }
@@ -951,7 +952,7 @@ void handleTouch(unsigned long now) {
       if (infoPage == 0) holdKind = 3;                       // hold on Trip = reset trip
     } else if (!settingsOpen) {
       holdKind = riding ? 4 : 1;      // 4 = holding while riding (message after 0.5 s)
-    } else if (pageHasButton(page) && abs(x - C) < 56 && abs(y - BTN_Y) < 56) {
+    } else if (pageHasButton(page) && abs(x - C) < 56 && abs(y - BTN_Y) < 56 && (long)(now - holdBlockUntil) >= 0) {
       holdKind = 2;
     }
   } else if (down && pressed) {                             // finger moving
@@ -969,6 +970,7 @@ void handleTouch(unsigned long now) {
     }
     if (holdKind == 2 && now - pressMs >= pageHoldSecs(page) * 1000) {
       holdKind = 0; used = true;
+      holdBlockUntil = now + 2500;
       pageHoldDone(page);
     }
   } else if (!down && pressed) {                            // finger up
@@ -1371,6 +1373,11 @@ const AAFont &valueFont(const char *val) {
 // Wi-Fi set-up running: tell the rider what to join on their phone.
 void drawPortalText(int ox) {
   char buf[40];
+  if (!netPortalReady()) {
+    centerText("Starting Wi-Fi set-up...", C + ox, 222, AA_34, col.num);
+    centerText("Looking for nearby networks", C + ox, 262, AA_24, col.label);
+    return;
+  }
   centerText("On your phone, join this Wi-Fi:", C + ox, 184, AA_24, col.label);
   centerText(netPortalSsid(), C + ox, 222, AA_34, col.num);
   snprintf(buf, sizeof(buf), "Password  %s", netPortalPass());
@@ -1390,7 +1397,7 @@ void drawSettings() {
     int vy = btn ? C + 18 : C + 38;
     if (p == P_WIFI && netPortalActive()) {
       drawPortalText(ox);
-      strcpy(hint, "Hold to stop");
+      strcpy(hint, netPortalReady() ? "Hold to stop" : "Please wait");
     } else {
       const AAFont &vf = valueFont(val);
       centerText(val, C + ox, &vf == &AA_34 ? vy - 14 : vy, vf, col.num);

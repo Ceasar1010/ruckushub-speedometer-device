@@ -44,6 +44,7 @@ static volatile int rssi = -100;
 static WebServer *server = nullptr;
 static DNSServer *dns = nullptr;
 static volatile bool portal = false;
+static volatile bool portalStarting = false;   // from the hold until the set-up network is up (scan takes a few s)
 static char portalSsid[32] = "", portalPass[12] = "";
 static unsigned long portalStart = 0;
 static String scanOptions;
@@ -402,7 +403,17 @@ static void netTask(void *) {
     vTaskDelay(pdMS_TO_TICKS(portal ? 10 : 200));
     unsigned long now = millis();
 
-    if (wantPortal) { wantPortal = false; attempting = false; portalBegin(); }
+    if (wantPortal) {
+      wantPortal = false;
+      if (!portal) {
+        wantPortalStop = false;                   // an old stop request mustn't end the new set-up
+        attempting = false;
+        Serial.println("Wi-Fi set-up: starting (scanning for networks)");
+        portalBegin();
+        Serial.printf("Wi-Fi set-up: network %s is up\n", portalSsid);
+      }
+      portalStarting = false;
+    }
     if (portal) {
       dns->processNextRequest();
       server->handleClient();
@@ -410,6 +421,7 @@ static void netTask(void *) {
       // for a few seconds, so now - portalStart would wrap around and end set-up at once.
       long openFor = (long)(millis() - portalStart);
       if (wantPortalStop || portalSaved || openFor > 10L * 60L * 1000L) {
+        Serial.printf("Wi-Fi set-up: ended (%s)\n", portalSaved ? "network saved" : wantPortalStop ? "Stop held" : "10 minutes");
         if (portalSaved) vTaskDelay(pdMS_TO_TICKS(1500));   // let the phone get the "Saved" page
         wantPortalStop = false;
         portalEnd();
@@ -492,9 +504,10 @@ int netWifiBars() {
 }
 void netWifiSsid(char *out, size_t n) { DLock l; strlcpy(out, ssid.c_str(), n); }
 
-void netStartPortal() { if (!portal) wantPortal = true; }
-void netStopPortal() { wantPortalStop = true; }
-bool netPortalActive() { return portal || wantPortal; }
+void netStartPortal() { if (!portal && !portalStarting) { portalStarting = true; wantPortal = true; } }
+void netStopPortal() { if (portal) wantPortalStop = true; }
+bool netPortalActive() { return portal || portalStarting; }
+bool netPortalReady() { return portal; }
 const char *netPortalSsid() { return portalSsid; }
 const char *netPortalPass() { return portalPass; }
 
