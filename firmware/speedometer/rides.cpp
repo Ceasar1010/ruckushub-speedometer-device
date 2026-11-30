@@ -19,6 +19,7 @@ static RideInfo curInfo;
 static bool recording = false;
 static uint32_t curT = 0, lastMovingT = 0, lastFlushT = 0;
 static float curDist = 0, curMax = 0, movingDist = 0;
+static volatile int waitingCount = 0;   // kept up to date, so checking it is free
 
 static const float MOVING_MPS = 0.45f;        // 1 mph
 static const uint32_t MIN_RIDE_S = 60;        // shorter rides are thrown away
@@ -153,6 +154,12 @@ bool ridesBegin() {
     writeMeta(r);
   }
   makeRoom();
+  n = allIds(ids, 400);
+  waitingCount = 0;
+  for (int i = 0; i < n; i++) {
+    RideInfo r;
+    if (readMeta(ids[i], r) && r.state == RIDE_WAITING) waitingCount++;
+  }
   Serial.printf("Ride storage: %d rides, %u KB free\n", n, (unsigned)(ridesFreeBytes() / 1024));
   return true;
 }
@@ -218,6 +225,7 @@ void rideStop() {
   }
   curInfo.state = RIDE_WAITING;
   writeMeta(curInfo);
+  waitingCount++;
 }
 
 int ridesList(RideInfo *out, int maxCount) {
@@ -232,20 +240,10 @@ int ridesList(RideInfo *out, int maxCount) {
   return k;
 }
 
-int ridesWaiting() {
-  if (!ready) return 0;
-  Lock l;
-  static int ids[400];
-  int n = allIds(ids, 400), w = 0;
-  for (int i = 0; i < n; i++) {
-    RideInfo r;
-    if (readMeta(ids[i], r) && r.state == RIDE_WAITING) w++;
-  }
-  return w;
-}
+int ridesWaiting() { return waitingCount; }
 
 bool rideNextWaiting(RideInfo &info) {
-  if (!ready) return false;
+  if (!ready || waitingCount == 0) return false;
   Lock l;
   static int ids[400];
   int n = allIds(ids, 400);
@@ -258,6 +256,8 @@ void rideSetState(int id, int state) {
   Lock l;
   RideInfo r;
   if (!readMeta(id, r)) return;
+  if (r.state == RIDE_WAITING && state != RIDE_WAITING && waitingCount > 0) waitingCount--;
+  if (r.state != RIDE_WAITING && state == RIDE_WAITING) waitingCount++;
   r.state = state;
   writeMeta(r);
 }

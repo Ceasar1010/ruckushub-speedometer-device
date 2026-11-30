@@ -1658,8 +1658,7 @@ void loop() {
   }
 
   recordRide(now);
-  static unsigned long lastWaiting = 0;
-  if (now - lastWaiting >= 5000) { lastWaiting = now; waitingRides = ridesWaiting(); }
+  waitingRides = ridesWaiting();
 
   // Settings screen: slide between pages, close after 10 s untouched or when moving
   if (settingsOpen) {
