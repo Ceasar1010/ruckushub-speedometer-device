@@ -18,6 +18,15 @@
   set-up...", the button says "Wait" until the network is up, and after any round button
   fires, new holds are ignored for 2.5 s.
 
+- Satellites and the Wi-Fi icon sit together in the centre, a little lower, with a
+  smaller icon, so they no longer touch the dial numbers.
+- **Auto off** (settings): turns off after 5, 7 (default), 10, 15 or 30 minutes stopped
+  and untouched, or Never. "Turning off in 30 s" first; any touch keeps it on. Not while
+  setting up Wi-Fi, linking or uploading.
+- **Night theme** (settings): the Auto theme switches to Night at sunset or 1, 2 (default)
+  or 3 hours after it, until sunrise. Sunset is worked out from the GPS date and position
+  (the position is only used for this, never saved).
+
 ## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
 
 Branch `release/v0.2.0-pre`, tag `v0.2.0-pre.1`. Build guide:

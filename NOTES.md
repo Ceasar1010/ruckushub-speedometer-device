@@ -317,6 +317,14 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
 
 ## Interface (approved, keep this design)
 
+**Added 30 Nov 2026 (owner):** satellites + Wi-Fi icon centred together and lowered on the
+Dial (y 124, battery 154; icon arcs 5.5/10/14.5) so they clear the dial numbers.
+Settings **Night theme** (Auto theme → Night at sunset / +1 / +2 (default) / +3 h until
+sunrise; real sunset from GPS date + position, position kept in memory only) and
+**Auto off** (Never / 5 / 7 (default) / 10 / 15 / 30 min stopped and untouched, 30 s
+warning, not during Wi-Fi set-up, linking or upload). Page order: Units, Gauge, Layout,
+Trip max, Brightness, Elevation, Theme, Night theme, Bike, Wi-Fi, RuckusHub, Auto off, Power.
+
 The approved design is `simulator.html` (open it in any browser). Also published as a
 private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 

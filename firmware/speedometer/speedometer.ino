@@ -106,6 +106,12 @@ volatile int pendingBrightness = -1;   // sent to the screen by the push task, b
 bool showAlt = true;
 int layout = 0;                // Layout: 0 Dial, 1 Digits, 2 Speed Test
 const int LAYOUTS = 3;
+int nightChoice = 2;           // Auto theme turns to Night this many hours after sunset
+const float NIGHT_AFTER_H[] = {0, 1, 2, 3};
+const int NIGHT_COUNT = 4;
+int autoOffChoice = 2;         // index into AUTO_OFF_MIN (0 = never)
+const int AUTO_OFF_MIN[] = {0, 5, 7, 10, 15, 30};
+const int AUTO_OFF_COUNT = 6;
 int themeChoice = 0;           // 0..THEME_COUNT-1 or THEME_AUTO
 float allTimeMaxMph = 0;
 
@@ -118,6 +124,10 @@ void loadSettings() {
   layout = prefs.getInt("layout", prefs.getBool("digits", false) ? 1 : 0);
   if (layout < 0 || layout >= LAYOUTS) layout = 0;
   themeChoice = prefs.getInt("theme", 0);
+  autoOffChoice = prefs.getInt("autooff", 2);
+  nightChoice = prefs.getInt("night", 2);
+  if (nightChoice < 0 || nightChoice >= NIGHT_COUNT) nightChoice = 2;
+  if (autoOffChoice < 0 || autoOffChoice >= AUTO_OFF_COUNT) autoOffChoice = 2;
   allTimeMaxMph = prefs.getFloat("allmax", 0);
   prefs.end();
   if (scaleChoice < 0 || scaleChoice > SCALE_AUTO) scaleChoice = 3;
@@ -132,6 +142,8 @@ void saveSettings() {
   prefs.putBool("alt", showAlt);
   prefs.putInt("layout", layout);
   prefs.putInt("theme", themeChoice);
+  prefs.putInt("autooff", autoOffChoice);
+  prefs.putInt("night", nightChoice);
   prefs.putFloat("allmax", allTimeMaxMph);
   prefs.end();
 }
@@ -156,6 +168,7 @@ float gpsMph = 0, altitudeM = 0;
 bool haveAltitude = false;
 unsigned long lastFixMs = 0;
 float utcHours = -1, longitude = 0;   // for Auto theme (night after sunset)
+float latitude = NAN;                 // only for working out sunset; never saved
 
 bool tryBaud(long baud) {
   GPS.end();
@@ -337,6 +350,12 @@ void handleSentence(const String &line) {
         longitude = deg + (raw - deg * 100) / 60.0f;
         if (f[6] == "W") longitude = -longitude;
       }
+      if (f[3].length() > 3) {
+        float raw = f[3].toFloat();                 // ddmm.mmmm
+        int deg = (int)(raw / 100);
+        latitude = deg + (raw - deg * 100) / 60.0f;
+        if (f[4] == "S") latitude = -latitude;
+      }
     } else {
       gpsMph = 0;
     }
@@ -372,10 +391,49 @@ float solarHour() {   // rough local sun time from GPS time and longitude, or -1
   return fmodf(utcHours + longitude / 15.0f + 48.0f, 24.0f);
 }
 
+// Sunrise or sunset in UTC hours for a date and place (standard almanac formula, accurate
+// to a couple of minutes). Returns -1 if the sun doesn't rise that day, -2 if it doesn't set.
+float sunEventUtc(int year, int month, int day, float lat, float lon, bool rise) {
+  const float D = PI / 180.0f;
+  int n1 = 275 * month / 9, n2 = (month + 9) / 12, n3 = 1 + (year - 4 * (year / 4) + 2) / 3;
+  int N = n1 - n2 * n3 + day - 30;                        // day of the year
+  float lngHour = lon / 15.0f;
+  float t = N + ((rise ? 6.0f : 18.0f) - lngHour) / 24.0f;
+  float M = 0.9856f * t - 3.289f;
+  float L = fmodf(M + 1.916f * sinf(M * D) + 0.020f * sinf(2 * M * D) + 282.634f + 720.0f, 360.0f);
+  float RA = fmodf(atanf(0.91764f * tanf(L * D)) / D + 720.0f, 360.0f);
+  RA += floorf(L / 90.0f) * 90.0f - floorf(RA / 90.0f) * 90.0f;
+  RA /= 15.0f;
+  float sinDec = 0.39782f * sinf(L * D), cosDec = cosf(asinf(sinDec));
+  float cosH = (cosf(90.833f * D) - sinDec * sinf(lat * D)) / (cosDec * cosf(lat * D));
+  if (cosH > 1) return -1;
+  if (cosH < -1) return -2;
+  float H = (rise ? 360.0f - acosf(cosH) / D : acosf(cosH) / D) / 15.0f;
+  float T = H + RA - 0.06571f * t - 6.622f;
+  return fmodf(T - lngHour + 48.0f, 24.0f);
+}
+
+// Night (for the Auto theme): from the chosen time after sunset until sunrise. Without a
+// GPS position or date yet, a rough guess from the time and longitude.
 bool isNightNow() {
   if (utcHours < 0) return false;
-  float solar = fmodf(utcHours + longitude / 15.0f + 48.0f, 24.0f);  // rough local sun time
-  return solar < 6.5f || solar > 18.5f;
+  int y, mo, d;
+  if (isnan(latitude) || !utcDate[0] || sscanf(utcDate, "%d-%d-%d", &y, &mo, &d) != 3) {
+    float solar = fmodf(utcHours + longitude / 15.0f + 48.0f, 24.0f);  // rough local sun time
+    return solar < 6.5f || solar > 18.5f + NIGHT_AFTER_H[nightChoice];
+  }
+  static float setH = 0, riseH = 0;
+  static unsigned long calcMs = 0;
+  if (!calcMs || millis() - calcMs > 60000) {           // once a minute is plenty
+    calcMs = millis();
+    setH = sunEventUtc(y, mo, d, latitude, longitude, false);
+    riseH = sunEventUtc(y, mo, d, latitude, longitude, true);
+  }
+  if (setH == -1 || riseH == -1) return true;           // polar night
+  if (setH == -2 || riseH == -2) return false;          // midnight sun
+  float sinceSet = fmodf(utcHours - setH + 48.0f, 24.0f);
+  float nightLen = fmodf(riseH - setH + 48.0f, 24.0f);
+  return sinceSet >= NIGHT_AFTER_H[nightChoice] && sinceSet < nightLen;
 }
 
 // Auto brightness: full in daylight, medium at dawn/dusk, low at night (GPS time).
@@ -864,7 +922,7 @@ void toast(const char *s, unsigned long ms = 1600) { toastText = s; toastUntil =
 
 // Settings UI
 // Settings pages, in order. They wrap around.
-enum { P_UNITS, P_GAUGE, P_LAYOUT, P_TRIP, P_BRIGHT, P_ELEV, P_THEME, P_BIKE, P_WIFI, P_HUB, P_POWER, PAGES };
+enum { P_UNITS, P_GAUGE, P_LAYOUT, P_TRIP, P_BRIGHT, P_ELEV, P_THEME, P_NIGHT, P_BIKE, P_WIFI, P_HUB, P_AUTOOFF, P_POWER, PAGES };
 bool settingsOpen = false;
 int page = 0;
 float viewX = 0, dragX = 0;
@@ -907,6 +965,8 @@ void pageTap(int p) {
     case P_BRIGHT: brightness = (brightness + 1) % 4; applyBrightness(); break;
     case P_ELEV: showAlt = !showAlt; break;
     case P_THEME: themeChoice = (themeChoice + 1) % (THEME_COUNT + 1); break;
+    case P_NIGHT: nightChoice = (nightChoice + 1) % NIGHT_COUNT; break;
+    case P_AUTOOFF: autoOffChoice = (autoOffChoice + 1) % AUTO_OFF_COUNT; break;
     case P_BIKE:
       if (netHubState() != HUB_LINKED) toast("Link RuckusHub first");
       else if (netBikeCount() == 0) toast("No bikes in your garage");
@@ -1041,9 +1101,9 @@ void drawWifi(int x, int y) {
   if (!netWifiConfigured() || !netWifiOn()) return;
   int bars = netWifiBars();
   uint16_t on = netUploading() ? col.ok : col.sub;
-  aaDisc(x, y - 2, 2.6f, bars > 0 ? on : col.dim);
-  const float r[3] = {8, 13.5f, 19};
-  for (int i = 0; i < 3; i++) aaRingArc(x, y - 2, r[i], 2.6f, -135, 90, bars > i ? on : col.dim);
+  aaDisc(x, y - 2, 2.4f, bars > 0 ? on : col.dim);
+  const float r[3] = {5.5f, 10, 14.5f};
+  for (int i = 0; i < 3; i++) aaRingArc(x, y - 2, r[i], 2.4f, -135, 90, bars > i ? on : col.dim);
 }
 
 // The satellite dot and count, with the Wi-Fi icon after it.
@@ -1052,11 +1112,11 @@ void drawSats(int y) {
   snprintf(buf, sizeof(buf), "%d sats", satellites);
   int w = textWidth(buf, AA_24);
   bool wifi = netWifiConfigured() && netWifiOn();
-  int total = 12 + w + (wifi ? 34 : 0);
+  int total = 18 + w + (wifi ? 30 : 0);      // dot + text (+ gap and icon), centred as one group
   int x0 = C - total / 2;
   aaDisc(x0 + 6, y - 8, 6, haveFix ? col.ok : col.warn);
   leftText(buf, x0 + 18, y, AA_24, col.sub);
-  if (wifi) drawWifi(x0 + 18 + w + 22, y);
+  if (wifi) drawWifi(x0 + 18 + w + 16, y);
 }
 
 void drawHoldOverlay();
@@ -1088,8 +1148,8 @@ void drawGauge() {
     aaLine(C + cosf(a) * (ARC_OUT + 2), C + sinf(a) * (ARC_OUT + 2), C + cosf(a) * (ARC_IN - 6), C + sinf(a) * (ARC_IN - 6), 3, col.num);
   }
 
-  drawSats(120);
-  drawBattery(C, 150);
+  drawSats(124);             // low enough to clear the dial numbers (e.g. 60 on a 100 dial)
+  drawBattery(C, 154);
 
   if (sweepF >= 0) {
     snprintf(buf, sizeof(buf), "%d", (int)roundf(sweepF * maxv));
@@ -1354,12 +1414,22 @@ void pageText(int p, char *val, char *sub, char *hint) {
       }
       break;
     }
+    case P_NIGHT:
+      if (nightChoice == 0) strcpy(val, "SUNSET");
+      else sprintf(val, "%d HOUR%s", (int)NIGHT_AFTER_H[nightChoice], nightChoice == 1 ? "" : "S");
+      if (themeChoice != THEME_AUTO) strcpy(sub, "Used when Theme is Auto");
+      else sprintf(sub, "%sNow: %s", nightChoice ? "After sunset. " : "", isNightNow() ? "Night" : "Day");
+      break;
+    case P_AUTOOFF:
+      if (AUTO_OFF_MIN[autoOffChoice] == 0) { strcpy(val, "NEVER"); strcpy(sub, "Stays on until you turn it off"); }
+      else { sprintf(val, "%d MIN", AUTO_OFF_MIN[autoOffChoice]); strcpy(sub, "Stopped and untouched"); }
+      break;
     case P_POWER: sprintf(val, "%d%%", batteryPct); sprintf(sub, "%s  %.2f V", charging ? (batteryPct >= 100 ? "Charged" : "Charging") : "On battery", batteryV); strcpy(hint, "Hold 2 s to turn off"); break;
   }
 }
 
 const char *PAGE_NAMES[] = {"Units", "Gauge top speed", "Layout", "Trip max", "Brightness", "Elevation", "Theme",
-                            "Bike", "Wi-Fi", "RuckusHub", "Power"};
+                            "Night theme", "Bike", "Wi-Fi", "RuckusHub", "Auto off", "Power"};
 
 // Big value font: the large fonts only have capitals, digits and a few signs.
 const AAFont &valueFont(const char *val) {
@@ -1564,6 +1634,23 @@ void setup() {
   sweepStartMs = millis();   // dial sweep right after start-up
 }
 
+// Auto off: after the chosen minutes stopped and untouched, with a 30 s warning (any
+// touch keeps it on). Not while setting up Wi-Fi, linking or uploading a ride.
+void autoOff(unsigned long now) {
+  static unsigned long lastActive = 0;
+  int mins = AUTO_OFF_MIN[autoOffChoice];
+  if (!lastActive || mins == 0 || (haveFix && heldMph() >= 2) || pressed || netUploading() ||
+      netPortalActive() || netHubState() == HUB_GETTING_CODE || netHubState() == HUB_SHOW_CODE) lastActive = now;
+  if ((long)(lastTouchMs - lastActive) > 0) lastActive = lastTouchMs;
+  long idle = (long)(now - lastActive);
+  long limit = (long)mins * 60000L;
+  if (mins == 0 || idle < limit - 30000) return;
+  if (idle >= limit) { powerOff("Auto off"); return; }
+  char buf[32];
+  snprintf(buf, sizeof(buf), "Turning off in %ld s", (limit - idle + 999) / 1000);
+  toast(buf, 1200);
+}
+
 // Ride recording: starts when you ride, one sample a second, ends after 5 minutes
 // stopped (the stop isn't part of the ride) or at 4 hours (then a new ride starts).
 void recordRide(unsigned long now) {
@@ -1665,6 +1752,7 @@ void loop() {
   }
 
   recordRide(now);
+  autoOff(now);
   waitingRides = ridesWaiting();
 
   // Settings screen: slide between pages, close after 10 s untouched or when moving
