@@ -41,3 +41,5 @@ hand. To rerun: Actions tab → "Firmware and update page" → Run workflow.
 - **v0.2.0-pre.1**: prepared on `release/v0.2.0-pre` but never published; it became v1.0.0.
 - **v1.0.0** (30 Nov 2026): first official release (`main`, Stable on the update page):
   Speed Test layout, info screens, honest battery %, USB update page. See `CHANGELOG.md`.
+- **v1.1.0-pre.1** (30 Nov 2026): pre-release (Beta): ride recording, Wi-Fi, RuckusHub
+  linking and upload, Bike, Auto off, Night theme. Branch `release/v1.1.0-pre`.

@@ -9,6 +9,9 @@ repo_dir="$(cd "$1" && pwd)"; site="$2"
 scripts="$repo_dir/.github/scripts"
 mkdir -p "$site"
 cp "$repo_dir/updater/index.html" "$site/index.html"
+# The interface simulator (develop's design), shown at ruckushub.me/device/speedometer
+mkdir -p "$site/simulator"
+cp "$repo_dir/simulator.html" "$site/simulator/index.html"
 touch "$site/.nojekyll"
 FILES="bootloader.bin partitions.bin boot_app0.bin firmware.bin"
 

@@ -1,12 +1,45 @@
 # Changelog
 
+## Unreleased (develop, firmware 1.2.0-dev)
+
+- Nothing yet.
+
+## v1.1.0-pre.1 — pre-release (30 Nov 2026)
+
+Branch `release/v1.1.0-pre`, tag `v1.1.0-pre.1`. Build guide:
+`docs/RuckusHub-Speedometer-Build-Guide-v1.1.0-pre.1.pdf`. Install from the USB update page
+(Beta). Needs RuckusHub 3.35-A26 or later (live) for linking and uploads.
+
+- **Rides are recorded** in the board's own memory (no SD card): start by themselves when
+  you ride, speed and elevation once a second (never your position), end after 5 minutes
+  stopped. Red dot by the battery while recording. New info page **Rides**.
+- **Wi-Fi:** Settings → Wi-Fi → hold Set up, then join the speedometer's own network on
+  your phone and pick your home Wi-Fi. Wi-Fi signal icon next to the satellites.
+- **RuckusHub:** Settings → RuckusHub → hold Link, type the code at ruckushub.me/link.
+  Choose the bike before riding (Settings → Bike, from your garage, or No bike). Finished
+  rides upload by themselves over home Wi-Fi when you're stopped.
+- Fix: Wi-Fi set-up closed itself right after showing the network name (clock read
+  before the network scan made the 10-minute limit look already used up).
+- Fix: Wi-Fi set-up still switched itself off. While it scanned for networks (a few
+  seconds) the page showed "NOT SET" again, and holding again (or a touch hiccup during
+  a long hold) pressed the button that had become "Stop". Now it shows "Starting Wi-Fi
+  set-up...", the button says "Wait" until the network is up, and after any round button
+  fires, new holds are ignored for 2.5 s.
+- Satellites and the Wi-Fi icon sit together in the centre, a little lower, with a
+  smaller icon, so they no longer touch the dial numbers.
+- **Auto off** (settings): turns off after 5, 7 (default), 10, 15 or 30 minutes stopped
+  and untouched, or Never. "Turning off in 30 s" first; any touch keeps it on. Not while
+  setting up Wi-Fi, linking or uploading.
+- **Night theme** (settings): the Auto theme switches to Night at sunset or 1, 2 (default)
+  or 3 hours after it, until sunrise. Sunset is worked out from the GPS date and position
+  (the position is only used for this, never saved).
+
 ## v1.0.0 — first official release (30 Nov 2026)
 
 Branch `main`, tag `v1.0.0`. Build guide: `docs/RuckusHub-Speedometer-Build-Guide-v1.0.0.pdf`.
 Install from the USB update page (Stable) or with Arduino IDE. Same features as the
 v0.2.0-pre.1 pre-release (prepared on `release/v0.2.0-pre`, never published), which the
 owner tested on the device through the Dev builds. Changes since v0.1.0-pre.1:
-
 
 - **Speed Test layout** (Layout: Dial → Digits → Speed Test): speed to two decimals
   (##.##) straight from each 10 Hz GPS reading, and a MAX ##.## that a single-reading

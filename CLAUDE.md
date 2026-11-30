@@ -37,8 +37,9 @@ releases. See `RELEASES.md` before cutting a release.
 
 - Never guess board pin numbers or dimensions and present them as fact. Mark guesses as
   placeholders and ask for the Waveshare wiki details or measurements.
-- Rides go to RuckusHub through the Speedometer phone app over Bluetooth (option 3).
-  RuckusHub stores speed and elevation only, never the route; keep it that way.
+- Rides go straight to RuckusHub over Wi-Fi (`net.cpp`, linked with a code at ruckushub.me/link;
+  owner's decision 30 Nov 2026). RuckusHub stores speed and elevation only, never the route;
+  the device doesn't record the position either. Keep it that way.
 - Changes to the RuckusHub site or phone app happen in the `Ceasar1010/ruckushub` repo and
   follow its own CLAUDE.md (every push to its `main` deploys the live site).
 - Safety: LiPo heat and charging limits, mechanical mounts on bikes, ASA/PETG not PLA.
