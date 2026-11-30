@@ -2,7 +2,14 @@
 
 ## Unreleased (develop, firmware 0.3.0-dev)
 
-- Nothing yet.
+- **Rides are recorded** in the board's own memory (no SD card): start by themselves when
+  you ride, speed and elevation once a second (never your position), end after 5 minutes
+  stopped. Red dot by the battery while recording. New info page **Rides**.
+- **Wi-Fi:** Settings → Wi-Fi → hold Set up, then join the speedometer's own network on
+  your phone and pick your home Wi-Fi. Wi-Fi signal icon next to the satellites.
+- **RuckusHub:** Settings → RuckusHub → hold Link, type the code at ruckushub.me/link.
+  Choose the bike before riding (Settings → Bike, from your garage, or No bike). Finished
+  rides upload by themselves over home Wi-Fi when you're stopped.
 
 ## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
 
