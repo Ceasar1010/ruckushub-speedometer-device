@@ -1,5 +1,6 @@
 # Builds the firmware on GitHub's computers and publishes the USB update page
-# (https://ceasar1010.github.io/ruckushub-speedometer-device/) with Stable, Beta and Dev.
+# (https://ceasar1010.github.io/ruckushub-speedometer-device/) with Stable, Beta and Dev,
+# and the simulator (…/simulator/, shown at ruckushub.me/device/speedometer).
 # Runs when develop changes, when a release is published, or by hand (Actions tab →
 # "Firmware and update page" → Run workflow).
 name: Firmware and update page
@@ -10,6 +11,7 @@ on:
     paths:
       - "firmware/speedometer/**"
       - "updater/**"
+      - "simulator.html"
       - ".github/**"
   release:
     types: [published]

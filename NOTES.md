@@ -304,7 +304,7 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
                  GND
   ```
 - (Replaced: the earlier plan shut down 3 s after USB power went away.)
-- Bluetooth sync with the phone app works while it's on, plugged in or not.
+- Rides upload over home Wi-Fi while it's on (see Rides and RuckusHub).
 - Deep sleep still draws a little (no hardware power switch on this board), about 1 mA or
   less: weeks of standby on 1000 mAh. Measure it once built.
 
@@ -316,6 +316,19 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
 ---
 
 ## Interface (approved, keep this design)
+
+**Online simulator (30 Nov 2026):** https://ruckushub.me/device/speedometer shows
+`simulator.html` from develop (published to gh-pages `…/simulator/` by the firmware
+workflow on every change). Development page: not linked from RuckusHub, noindex.
+`/device/…` is kept for future devices (owner plans a Ruckus tachometer on the same screen).
+
+**Added 30 Nov 2026 (owner):** satellites + Wi-Fi icon centred together and lowered on the
+Dial (y 124, battery 154; icon arcs 5.5/10/14.5) so they clear the dial numbers.
+Settings **Night theme** (Auto theme → Night at sunset / +1 / +2 (default) / +3 h until
+sunrise; real sunset from GPS date + position, position kept in memory only) and
+**Auto off** (Never / 5 / 7 (default) / 10 / 15 / 30 min stopped and untouched, 30 s
+warning, not during Wi-Fi set-up, linking or upload). Page order: Units, Gauge, Layout,
+Trip max, Brightness, Elevation, Theme, Night theme, Bike, Wi-Fi, RuckusHub, Auto off, Power.
 
 The approved design is `simulator.html` (open it in any browser). Also published as a
 private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
@@ -371,34 +384,50 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 
 ## Rides and RuckusHub
 
-Chosen route (**option 3**, after the speedometer itself works):
+**Decision (30 Nov 2026, owner): direct to RuckusHub over Wi-Fi, no SD card, no phone app.**
+The bike is picked **before** riding (Settings → Bike), so there's nothing to do afterwards.
+Replaces the earlier plan (option 3: SD card + Bluetooth through the phone app).
+Built in firmware 0.3.0-dev; site side live in RuckusHub 3.35-A26.
+Device tests: **Wi-Fi set-up works** (owner, 30 Nov 2026, build 43a177a, after two fixes:
+the 10-minute timer wrapped around, and the scan gap + Stop button ended set-up).
+Still to test: linking, bike choice, recording a ride, upload.
 
-1. The device records each ride to the **SD card**: time, speed, position, elevation,
-   lean angle (QMI8658). About one point per second.
-2. The **Speedometer phone app** (in the `Ceasar1010/ruckushub` repo, folder `speedometer/`)
-   connects to the device over **Bluetooth LE** and copies new rides into its ride history.
-3. The rider taps the existing **Send to RuckusHub**. RuckusHub itself doesn't change.
+**Recording** (`firmware/speedometer/rides.cpp`): starts by itself when riding (held over
+5 mph for 2 s, GPS date known), one 8-byte sample a second (time, speed, elevation; never
+the position) to the 9.9 MB `ffat` partition (first start formats it, a few seconds).
+Ends after 5 minutes stopped (the stop is cut off) or at 4 hours (a new ride starts), and
+on power-off. Rides under 60 s or 300 m are dropped. Flushed every 30 s; a ride cut off
+by a power loss is finished at the next start. Keeps the last 30 uploaded rides and at
+least 300 KB free (oldest uploaded go first). Red dot left of the battery = recording.
 
-Facts from the RuckusHub repo (checked Nov 2026):
-- RuckusHub stores **speed and elevation over time, never the route** (privacy choice).
-- The app uploads with `POST /api/app/rides` (Bearer token from `/app-connect`).
-  Limits: ride ≤ 4 h, ≤ 14,400 samples, speed ≤ 90 m/s, distance ≤ 500 km, up to a year old.
-- The phone app's ride format (`speedometer/src/lib/ride.ts`): points of
-  `{ t, lat, lng, mps, alt, lean }` plus a summary. The device should record the same
-  fields so its rides look like phone rides.
-- `/app-connect` only hands tokens to the phone app (`APP_REDIRECT`). Option 3 doesn't
-  need that to change.
+**Wi-Fi** (`net.cpp`): Settings → Wi-Fi → hold **Set up**: the device makes its own network
+`RuckusHub-Speedo-XXXX` with an 8-digit password shown on screen; the phone joins, a page
+opens (captive portal, or 192.168.4.1), pick the network, type the password, Save. Tap the
+page to turn Wi-Fi on/off. While not connected it tries every 60 s (every 3 min while
+riding), radio off in between; modem sleep when connected. Wi-Fi icon after the satellite
+count: three arcs by signal, dim when not connected, green while uploading, hidden when off.
 
-Work this will need later:
-- Phone app 1.3.0: Bluetooth (react-native-ble-plx or similar; EAS build, not Expo Go),
-  Android "Nearby devices" permission asked only when pairing, "Add speedometer" with a
-  6-digit pairing code shown on the device.
-- RuckusHub site: update `/speedometer/privacy` and `speedometer/PLAY_STORE.md` to mention
-  Bluetooth (copy change, fix bump per the site's version rule).
-- Device: BLE service to list and send rides; ~150 KB for a 4 h ride.
+**Linking** (like a TV sign-in): Settings → RuckusHub → hold **Link** → the device shows a
+code (`ACDE-FG23`) → rider types it at **ruckushub.me/link** while signed in → the device
+gets its own key (same limited key as the phone app: garage bikes + save rides). Hold
+**Unlink** 2 s to remove it; riders can also unlink at ruckushub.me/link. Site endpoints:
+`POST /api/device/code`, `POST /api/device/token`, then `/api/app/me`, `/api/app/rides`,
+`/api/app/disconnect` (see the ruckushub repo's CLAUDE.md, "Speedometer device").
 
-Other ideas discussed: also write a GPX copy for other sites; WiFi download page
-(hold BOOT, phone browser) as a fallback.
+**Upload**: when linked, connected and not riding, each finished ride is sent (oldest
+first) as RuckusHub's ride JSON (`isPublic: false`, title "Ride", bike = the one chosen
+when the ride started, or none). 401 → link again; 400 → marked "refused", not retried;
+network trouble → retry after 1 min, later every 10 min. HTTPS checked against the
+ISRG / Google Trust roots in `root_cas.h`.
+
+**Screens**: Settings pages Bike, Wi-Fi, RuckusHub (before Power). Info page **Rides**
+(swipe left): recording time, last 4 rides with distance and sent/waiting, upload state.
+
+RuckusHub limits (rides-api.ts): ride ≤ 4 h, ≤ 14,400 samples, speed ≤ 90 m/s,
+distance ≤ 500 km, up to a year old. Rides are private on RuckusHub until the rider shares them.
+
+To test on the device: set up Wi-Fi, link, pick a bike, ride over 1 minute, stop 5 minutes
+(or turn it off), check the ride on ruckushub.me.
 
 ---
 
@@ -585,7 +614,7 @@ before switching; settings kept (warn if a build changes their format); Wi-Fi of
 during an update; checks only when the Update page is opened. The repository must stay
 **public** (no GitHub password on the device).
 
-**Later:** updates through the Speedometer phone app over Bluetooth, when ride sync is built.
+**Later:** maybe updates through the Speedometer phone app over Bluetooth (no longer needed for rides).
 Optional for development: ArduinoOTA (upload from Arduino IDE over Wi-Fi).
 
 ## Firmware plan (`firmware/`, not started)
