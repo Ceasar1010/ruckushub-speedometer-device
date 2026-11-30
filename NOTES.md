@@ -382,6 +382,14 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 
 ---
 
+## Releases (30 Nov 2026)
+
+- **v1.0.0** = the v0.2.0-pre.1 content (never published as a pre-release): on `main`.
+- **v1.1.0-pre.1** = develop as of 30 Nov (rides, Wi-Fi, RuckusHub, Auto off, Night theme):
+  branch `release/v1.1.0-pre`. `develop` continues as 1.2.0-dev.
+- The owner creates both GitHub releases (v1.0.0 first, then v1.1.0-pre.1, so Beta picks
+  the newer one); the workflow then attaches firmware + PDF and updates the update page.
+
 ## Rides and RuckusHub
 
 **Decision (30 Nov 2026, owner): direct to RuckusHub over Wi-Fi, no SD card, no phone app.**
