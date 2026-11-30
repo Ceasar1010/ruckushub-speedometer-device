@@ -1,10 +1,11 @@
 # Changelog
 
-## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
+## v1.0.0 — first official release (30 Nov 2026)
 
-Branch `release/v0.2.0-pre`, tag `v0.2.0-pre.1`. Build guide:
-`docs/RuckusHub-Speedometer-Build-Guide-v0.2.0-pre.1.pdf`. Install from the USB update page
-(Beta) or with Arduino IDE.
+Branch `main`, tag `v1.0.0`. Build guide: `docs/RuckusHub-Speedometer-Build-Guide-v1.0.0.pdf`.
+Install from the USB update page (Stable) or with Arduino IDE. Same features as the
+v0.2.0-pre.1 pre-release (prepared on `release/v0.2.0-pre`, never published), which the
+owner tested on the device through the Dev builds. Changes since v0.1.0-pre.1:
 
 
 - **Speed Test layout** (Layout: Dial → Digits → Speed Test): speed to two decimals
