@@ -42,7 +42,9 @@ sha=$(git -C "$repo_dir" rev-parse --short=7 HEAD)
 when=$(git -C "$repo_dir" log -1 --format=%cI HEAD)
 "$scripts/build-firmware.sh" "$repo_dir/firmware/speedometer" "$site/dev"
 manifest "$site/dev" "$fw ($sha)"
-entries+=("{\"channel\":\"dev\",\"version\":\"$fw\",\"build\":\"$sha\",\"date\":\"$when\"}")
+notes() { python3 "$scripts/notes.py" "$repo_dir/CHANGELOG.md" "$1"; }   # "What's new" box
+entries+=("$(jq -cn --arg v "$fw" --arg b "$sha" --arg d "$when" --arg n "$(notes Unreleased)" \
+  '{channel:"dev",version:$v,build:$b,date:$d,notes:$n}')")
 
 # ---- Stable and Beta: from GitHub Releases ----
 releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30")
@@ -94,7 +96,8 @@ for pair in "stable:$stable" "beta:$beta"; do
   manifest "$site/$ch" "${tag#v}"
   date=$(jq -r --arg t "$tag" '.[] | select(.tag_name==$t) | .published_at' <<<"$releases")
   url=$(jq -r --arg t "$tag" '.[] | select(.tag_name==$t) | .html_url' <<<"$releases")
-  entries+=("{\"channel\":\"$ch\",\"version\":\"${tag#v}\",\"date\":\"$date\",\"url\":\"$url\"}")
+  entries+=("$(jq -cn --arg c "$ch" --arg v "${tag#v}" --arg d "$date" --arg u "$url" --arg n "$(notes "$tag")" \
+    '{channel:$c,version:$v,date:$d,url:$u,notes:$n}')")
 done
 
 (IFS=,; echo "[${entries[*]}]") | jq . > "$site/channels.json"

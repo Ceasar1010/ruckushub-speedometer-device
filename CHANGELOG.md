@@ -2,7 +2,7 @@
 
 ## Unreleased (develop, firmware 1.2.0-dev)
 
-- Nothing yet.
+- Nothing new since v1.1.0-pre.1 yet: Dev is the same as Beta.
 
 ## v1.1.0-pre.1 — pre-release (30 Nov 2026)
 

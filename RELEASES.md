@@ -33,6 +33,11 @@ doesn't have them yet, and updates the USB update page
 release, Beta = newest release including pre-releases, Dev = `develop` now. Nothing to do by
 hand. To rerun: Actions tab → "Firmware and update page" → Run workflow.
 
+**What's new** on the update page comes from `CHANGELOG.md` (on `develop`): Dev shows the
+"## Unreleased" section, Stable and Beta the "## vX.Y.Z…" section for their version. So:
+every change on develop gets a line under Unreleased, and cutting a release renames that
+section to the version (as for v1.1.0-pre.1).
+
 ## Releases so far
 
 - **v0.1.0-pre.1** (29 Nov 2026): first pre-release, published:
