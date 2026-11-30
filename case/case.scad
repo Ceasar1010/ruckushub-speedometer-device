@@ -24,7 +24,7 @@
 // -------------------------------------------------------------------------
 
 /* [What to show] */
-part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest, screengasket, lidgasket]
+part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest, screengasket, lidgasket, buttons]
 // fittest = just the front 12 mm of the tub (screen window, board ring, RST/BOOT holes):
 // a quick print to check the board fits before printing the whole case
 show_parts = true;     // see-through stand-ins for board, battery, GPS
@@ -81,7 +81,21 @@ usb_open_w = 13.0;     // USB-C opening: fits a typical plug's moulded body (CHE
 usb_open_h = 7.5;
 usb_z_above_pcb = 1.6; // port centre above the back of the PCB (connector shell about 3.2 tall; CHECK)
 vent_d = 5.2;          // M5 pressure vent on the left side; 0 = none
-button_hole_d = 4;     // RST / BOOT access, plug with a rubber cap
+button_hole_d = 4;     // RST / BOOT holes (for the printed push-buttons, or a paperclip + rubber cap)
+// Height of the RST/BOOT switches: their centre is this far BEHIND the back of the PCB
+// (the switches sit on the back of the board). Was -0.8 in the first print; the owner's
+// photo (30 Nov 2026) showed the switch about 1.6 mm further back, so +0.8. CHECK on a print.
+button_z_from_pcb = 0.8;
+
+/* [Printed push-buttons for RST and BOOT] */
+// A plunger goes into each hole from the inside (before the board goes in): its collar
+// stops it falling out, the board's own switch pushes it back out.
+btn_shaft_d = 3.5;     // through the 4 mm hole
+btn_collar_d = 6.0;    // stays inside the case
+btn_collar_t = 1.0;
+btn_stick_out = 1.0;   // how far the button face stands out of the case
+btn_switch_out = 0.5;  // how far the board's switches stand out of the board edge (CHECK)
+btn_gap = 0.3;         // free play before the switch clicks
 
 $fn = 96;
 
@@ -92,6 +106,7 @@ stack = gasket_t + board_front_t + board_back_t + 0.3 + carrier_t + foam_t + bat
 inner_d = max(stack, gps_s + 2 * clear);
 depth = front_t + inner_d;
 pcb_back_z = front_t + gasket_t + board_front_t;       // back face of the PCB
+button_z = pcb_back_z + button_z_from_pcb;              // centre height of the RST/BOOT switches
 carrier_z = pcb_back_z + board_back_t + 0.3;           // front face of the carrier
 pod_w = gps_s + gps_plug_room + 2 * clear + 2 * wall;
 gps_y0 = board_d / 2 + 1;                                // GPS bottom face, just above the board
@@ -170,9 +185,12 @@ module tub() {
     // pressure vent on the left side (seen from the back)
     if (vent_d > 0) translate([-r_in - wall - 1, 0, carrier_z + carrier_t + foam_t + batt_t / 2])
       rotate([0, 90, 0]) cylinder(d = vent_d, h = wall + 2);
-    // RST and BOOT access holes at the height of the PCB
-    for (a = [rst_angle, boot_angle]) translate([0, 0, pcb_back_z - 0.8])
-      rotate([0, 0, a]) rotate([0, 90, 0]) cylinder(d = button_hole_d, h = r_out + 5);
+    // RST and BOOT holes at the height of the switches, plus room inside for the
+    // push-buttons' collars (cut into the board-centring ring where they overlap)
+    for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a]) rotate([0, 90, 0]) {
+      cylinder(d = button_hole_d, h = r_out + 5);
+      translate([0, 0, r_in - btn_collar_t - 0.8]) cylinder(d = btn_collar_d + 0.8, h = btn_collar_t + 0.8 + 0.01);
+    }
   }
 }
 
@@ -219,6 +237,24 @@ module lid() {
   }
 }
 
+// ---------- printed push-button (RST / BOOT), printed standing on its inner tip ----------
+// From the outside in: rounded face (stands btn_stick_out proud), shaft through the wall,
+// collar against the inside of the wall, tip that reaches the board's switch.
+btn_tip_len = r_in - btn_collar_t - (board_d / 2 + btn_switch_out) - btn_gap;
+module push_button() {
+  tip_d = 3.0;
+  cone_h = (btn_collar_d - tip_d) / 2;                  // 45 degrees: prints without support
+  tip_flat = max(0.4, btn_tip_len - cone_h);
+  shaft_len = wall + btn_stick_out;
+  cylinder(d = tip_d, h = tip_flat);
+  translate([0, 0, tip_flat]) cylinder(d1 = tip_d, d2 = btn_collar_d, h = btn_tip_len - tip_flat);
+  translate([0, 0, btn_tip_len]) cylinder(d = btn_collar_d, h = btn_collar_t);
+  translate([0, 0, btn_tip_len + btn_collar_t]) cylinder(d = btn_shaft_d, h = shaft_len - 0.6);
+  translate([0, 0, btn_tip_len + btn_collar_t + shaft_len - 0.6])
+    scale([1, 1, 0.6 / (btn_shaft_d / 2)]) sphere(d = btn_shaft_d);   // gently rounded face
+}
+echo(str("Push-button: tip ", btn_tip_len, " mm, total length ", btn_tip_len + btn_collar_t + wall + btn_stick_out, " mm"));
+
 // ---------- stand-ins ----------
 module stand_ins() {
   z0 = front_t + gasket_t;
@@ -241,6 +277,8 @@ module show() {
   // TPU gaskets (print in TPU / flexible filament)
   else if (part == "screengasket")   // ring between the screen glass and the front wall
     linear_extrude(gasket_t) difference() { circle(d = board_d - 0.6); circle(d = screen_d + 1.0); }
+  else if (part == "buttons")        // two push-buttons (RST and BOOT), print in PETG/ASA or TPU
+    for (x = [-5, 5]) translate([x, 0, 0]) push_button();
   else if (part == "lidgasket")      // sits in the tub's rim groove; a bit taller so the lid squeezes it
     linear_extrude(groove_d + 0.6) offset(delta = -0.1) groove();
   else {
@@ -249,6 +287,8 @@ module show() {
     color("#8a5cf0") translate([0, 0, carrier_z + g * 22]) carrier();
     color("#55585e") translate([0, 0, depth + g * 45]) lid();
     if (show_parts) translate([0, 0, g * 10]) stand_ins();
+    color("#ff6a13") for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a])
+      translate([board_d / 2 + btn_switch_out + btn_gap + g * 0, 0, 0]) rotate([0, 90, 0]) push_button();
   }
 }
 if (upright) rotate([90, 0, 0]) show(); else show();
