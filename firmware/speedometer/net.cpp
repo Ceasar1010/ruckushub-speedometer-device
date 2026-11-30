@@ -406,7 +406,10 @@ static void netTask(void *) {
     if (portal) {
       dns->processNextRequest();
       server->handleClient();
-      if (wantPortalStop || portalSaved || now - portalStart > 10UL * 60UL * 1000UL) {
+      // Fresh clock reading: `now` was taken before portalBegin(), which scans for networks
+      // for a few seconds, so now - portalStart would wrap around and end set-up at once.
+      long openFor = (long)(millis() - portalStart);
+      if (wantPortalStop || portalSaved || openFor > 10L * 60L * 1000L) {
         if (portalSaved) vTaskDelay(pdMS_TO_TICKS(1500));   // let the phone get the "Saved" page
         wantPortalStop = false;
         portalEnd();

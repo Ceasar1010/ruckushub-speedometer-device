@@ -10,6 +10,8 @@
 - **RuckusHub:** Settings → RuckusHub → hold Link, type the code at ruckushub.me/link.
   Choose the bike before riding (Settings → Bike, from your garage, or No bike). Finished
   rides upload by themselves over home Wi-Fi when you're stopped.
+- Fix: Wi-Fi set-up closed itself right after showing the network name (clock read
+  before the network scan made the 10-minute limit look already used up).
 
 ## v0.2.0-pre.1 — second pre-release (29 Nov 2026)
 
