@@ -11,6 +11,10 @@
 // Auto brightness from the GPS time of day; a start-up sweep of the dial; and a
 // Layout setting: Dial or Digits (one huge number).
 //
+// 0.3 adds: ride recording to the board's own memory (rides.cpp) and Wi-Fi: home Wi-Fi
+// set-up from a phone, linking to RuckusHub with a code, bike choice and automatic ride
+// upload (net.cpp). Wi-Fi signal icon on the speedometer.
+//
 // Needs: ESP32 package 3.3.12 and the library "GFX Library for Arduino".
 // (U8g2 is no longer used.) Board settings as in test 2.
 // ---------------------------------------------------------------------------
@@ -22,6 +26,8 @@
 #include "esp_sleep.h"
 #include "display_bsp.h"
 #include "aa_fonts.h"
+#include "rides.h"
+#include "net.h"
 
 #define FW_VERSION "0.3.0-dev"
 
@@ -231,6 +237,8 @@ float courseDeg = -1;          // direction of travel, -1 = unknown
 int fixQuality = 0;            // GGA: 0 none, 1 GPS, 2 SBAS/DGPS
 float hdop = 0;                // GGA horizontal dilution (lower = better geometry)
 char utcText[12] = "--:--:--";
+char utcHms[7] = "";           // hhmmss from the GPS
+char utcDate[12] = "";         // "2026-11-30" from the GPS
 unsigned long rmcCount = 0;    // for the update rate
 float gpsRateHz = 0;
 
@@ -293,12 +301,16 @@ void handleSentence(const String &line) {
   String f[20];
   int n = splitFields(line, f, 20);
   String type = line.substring(3, 6);
-  if (type == "RMC" && n > 7) {
+  if (type == "RMC" && n > 9) {
     haveFix = (f[2] == "A");
     rmcCount++;
     if (f[1].length() >= 6) {
       utcHours = f[1].substring(0, 2).toInt() + f[1].substring(2, 4).toInt() / 60.0f;
       snprintf(utcText, sizeof(utcText), "%s:%s:%s", f[1].substring(0, 2).c_str(), f[1].substring(2, 4).c_str(), f[1].substring(4, 6).c_str());
+      strlcpy(utcHms, f[1].substring(0, 6).c_str(), sizeof(utcHms));
+    }
+    if (f[9].length() == 6 && f[9] != "000000") {   // date ddmmyy
+      snprintf(utcDate, sizeof(utcDate), "20%s-%s-%s", f[9].substring(4, 6).c_str(), f[9].substring(2, 4).c_str(), f[9].substring(0, 2).c_str());
     }
     if (haveFix) {
       lastFixMs = millis();
@@ -851,7 +863,8 @@ unsigned long toastUntil = 0;
 void toast(const char *s, unsigned long ms = 1600) { toastText = s; toastUntil = millis() + ms; }
 
 // Settings UI
-const int PAGES = 8;  // Units, Gauge, Layout, Trip max, Brightness, Elevation, Theme, Power
+// Settings pages, in order. They wrap around.
+enum { P_UNITS, P_GAUGE, P_LAYOUT, P_TRIP, P_BRIGHT, P_ELEV, P_THEME, P_BIKE, P_WIFI, P_HUB, P_POWER, PAGES };
 bool settingsOpen = false;
 int page = 0;
 float viewX = 0, dragX = 0;
@@ -859,7 +872,8 @@ unsigned long lastTouchMs = 0;
 unsigned long sweepStartMs = 0;   // start-up sweep of the dial
 bool infoOpen = false;            // info screens (swipe left from the speedometer)
 int infoPage = 0;
-const int INFO_PAGES = 3;         // Trip, Performance, GPS & device
+const int INFO_PAGES = 4;         // Trip, Performance, Rides, GPS & device
+int waitingRides = 0;             // rides not uploaded yet (refreshed every few seconds)
 unsigned long lastTapMs = 0;      // for double-tap (Speed Test: reset MAX)
 
 // Touch gesture state
@@ -869,26 +883,53 @@ int startX = 0, startY = 0, lastX = 0;
 unsigned long pressMs = 0;
 const int BTN_Y = C + 128;
 
-bool pageHasButton(int p) { return p == 3 || p == 7; }
-float pageHoldSecs(int p) { return p == 7 ? 2.0f : 1.5f; }
+bool pageHasButton(int p) { return p == P_TRIP || p == P_WIFI || p == P_HUB || p == P_POWER; }
+float pageHoldSecs(int p) { return p == P_POWER || (p == P_HUB && netHubState() == HUB_LINKED) ? 2.0f : 1.5f; }
+const char *pageButtonLabel(int p) {
+  if (p == P_POWER) return "Off";
+  if (p == P_WIFI) return netPortalActive() ? "Stop" : "Set up";
+  if (p == P_HUB) return netHubState() == HUB_LINKED ? "Unlink" : netHubState() == HUB_NONE ? "Link" : "Cancel";
+  return "Reset";
+}
+// Pages that wait for the rider's phone don't close by themselves after 10 s.
+bool pageBusy() {
+  return (page == P_WIFI && netPortalActive()) || (page == P_HUB && (netHubState() == HUB_GETTING_CODE || netHubState() == HUB_SHOW_CODE));
+}
 
 void powerOff(const char *why);
 
 void pageTap(int p) {
   switch (p) {
-    case 0: useMph = !useMph; break;
-    case 1: scaleChoice = (scaleChoice + 1) % (SCALE_COUNT + 1); break;
-    case 2: layout = (layout + 1) % LAYOUTS; break;
-    case 4: brightness = (brightness + 1) % 4; applyBrightness(); break;
-    case 5: showAlt = !showAlt; break;
-    case 6: themeChoice = (themeChoice + 1) % (THEME_COUNT + 1); break;
+    case P_UNITS: useMph = !useMph; break;
+    case P_GAUGE: scaleChoice = (scaleChoice + 1) % (SCALE_COUNT + 1); break;
+    case P_LAYOUT: layout = (layout + 1) % LAYOUTS; break;
+    case P_BRIGHT: brightness = (brightness + 1) % 4; applyBrightness(); break;
+    case P_ELEV: showAlt = !showAlt; break;
+    case P_THEME: themeChoice = (themeChoice + 1) % (THEME_COUNT + 1); break;
+    case P_BIKE:
+      if (netHubState() != HUB_LINKED) toast("Link RuckusHub first");
+      else if (netBikeCount() == 0) toast("No bikes in your garage");
+      else netSelectNextBike();
+      return;
+    case P_WIFI:
+      if (netPortalActive()) return;
+      if (!netWifiConfigured()) toast("Hold Set up first");
+      else netSetWifiOn(!netWifiOn());
+      return;
     default: return;
   }
   saveSettings();
 }
 void pageHoldDone(int p) {
-  if (p == 3) { tripMaxMph = 0; toast("Trip max reset"); }
-  if (p == 7) powerOff("Turning off...");
+  if (p == P_TRIP) { tripMaxMph = 0; toast("Trip max reset"); }
+  if (p == P_POWER) powerOff("Turning off...");
+  if (p == P_WIFI) { if (netPortalActive()) netStopPortal(); else netStartPortal(); }
+  if (p == P_HUB) {
+    int h = netHubState();
+    if (h == HUB_LINKED) { netUnlink(); toast("Unlinked"); }
+    else if (h == HUB_NONE) { if (netWifiConnected()) netLink(); else toast("Connect Wi-Fi first", 2500); }
+    else netCancelLink();
+  }
 }
 
 // `now` is the loop's time for this frame. Using one clock reading for the whole frame
@@ -939,7 +980,8 @@ void handleTouch(unsigned long now) {
       // Pages change instantly (a sliding page tears on this screen). They wrap around.
       if (dx < -60) page = (page + 1) % PAGES;
       else if (dx > 60) page = (page + PAGES - 1) % PAGES;
-      else if (abs(dx) < 12 && now - pressMs < 500) pageTap(page);
+      else if (abs(dx) < 12 && now - pressMs < 500 &&
+               !(pageHasButton(page) && abs(startX - C) < 56 && abs(startY - BTN_Y) < 56)) pageTap(page);
     } else if (infoOpen && !used) {
       int dx = lastX - startX;
       if (dx < -60 && infoPage < INFO_PAGES - 1) infoPage++;
@@ -989,6 +1031,30 @@ void drawBattery(int cx, int y) {
     gfx->fillTriangle(cx2, cy, ex, ey, fx, fy, k);
   }
   leftText(buf, x0 + 38, y, AA_24, c);
+  if (rideRecording()) aaDisc(x0 - 14, y - 7, 5, col.z2);   // red dot: recording a ride
+}
+
+// Wi-Fi signal: three arcs over a dot, lit by signal strength. Hidden when Wi-Fi is off.
+void drawWifi(int x, int y) {
+  if (!netWifiConfigured() || !netWifiOn()) return;
+  int bars = netWifiBars();
+  uint16_t on = netUploading() ? col.ok : col.sub;
+  aaDisc(x, y - 2, 2.6f, bars > 0 ? on : col.dim);
+  const float r[3] = {8, 13.5f, 19};
+  for (int i = 0; i < 3; i++) aaRingArc(x, y - 2, r[i], 2.6f, -135, 90, bars > i ? on : col.dim);
+}
+
+// The satellite dot and count, with the Wi-Fi icon after it.
+void drawSats(int y) {
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%d sats", satellites);
+  int w = textWidth(buf, AA_24);
+  bool wifi = netWifiConfigured() && netWifiOn();
+  int total = 12 + w + (wifi ? 34 : 0);
+  int x0 = C - total / 2;
+  aaDisc(x0 + 6, y - 8, 6, haveFix ? col.ok : col.warn);
+  leftText(buf, x0 + 18, y, AA_24, col.sub);
+  if (wifi) drawWifi(x0 + 18 + w + 22, y);
 }
 
 void drawHoldOverlay();
@@ -1020,9 +1086,7 @@ void drawGauge() {
     aaLine(C + cosf(a) * (ARC_OUT + 2), C + sinf(a) * (ARC_OUT + 2), C + cosf(a) * (ARC_IN - 6), C + sinf(a) * (ARC_IN - 6), 3, col.num);
   }
 
-  aaDisc(C - 46, 112, 6, ok ? col.ok : col.warn);
-  snprintf(buf, sizeof(buf), "%d sats", satellites);
-  leftText(buf, C - 34, 120, AA_24, col.sub);
+  drawSats(120);
   drawBattery(C, 150);
 
   if (sweepF >= 0) {
@@ -1071,9 +1135,7 @@ void drawSpeedTest() {
   const bool ok = haveFix;
   const float k = unitK();
   char buf[32];
-  aaDisc(C - 46, 76, 6, ok ? col.ok : col.warn);
-  snprintf(buf, sizeof(buf), "%d sats", satellites);
-  leftText(buf, C - 34, 84, AA_24, col.sub);
+  drawSats(84);
   drawBattery(C, 114);
   if (ok) {
     snprintf(buf, sizeof(buf), "%.2f", gpsMph * k);
@@ -1107,13 +1169,40 @@ const char *compass(float deg) {
   return pts[((int)((deg + 22.5f) / 45.0f)) % 8];
 }
 
+// Rides page: the ride being recorded, the last four rides and the upload state.
+RideInfo rideCache[4];
+int rideCacheN = 0;
+unsigned long rideCacheMs = 0;
+
+void drawRidesPage(int Y0, int DY) {
+  static const char *MON[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  if (!rideCacheMs || millis() - rideCacheMs > 3000) { rideCacheN = ridesList(rideCache, 4); rideCacheMs = millis(); }
+  char a[32], b[32];
+  if (rideRecording()) { fmtDuration(b, sizeof(b), rideSeconds()); infoRow("Recording", b, Y0); }
+  else infoRow("Recording", "--", Y0);
+  for (int i = 0; i < 4; i++) {
+    if (i >= rideCacheN) { if (i == 0) infoRow("No rides yet", "", Y0 + DY); continue; }
+    const RideInfo &r = rideCache[i];
+    int mo = atoi(r.start + 5), day = atoi(r.start + 8);
+    snprintf(a, sizeof(a), "%s %d", MON[constrain(mo, 1, 12) - 1], day);
+    const char *st = r.state == RIDE_SENT ? "sent" : r.state == RIDE_REFUSED ? "refused" : "waiting";
+    snprintf(b, sizeof(b), "%.1f %s  %s", r.distM / (useMph ? 1609.344f : 1000.0f), useMph ? "mi" : "km", st);
+    infoRow(a, b, Y0 + (i + 1) * DY);
+  }
+  if (netHubState() != HUB_LINKED) strcpy(a, "Link RuckusHub to upload");
+  else if (netUploading()) strcpy(a, "Uploading...");
+  else if (waitingRides) snprintf(a, sizeof(a), "%d waiting for Wi-Fi", waitingRides);
+  else strcpy(a, "All rides uploaded");
+  centerText(a, C, Y0 + 4 * DY + 40, AA_24, col.dim);
+}
+
 void drawInfo() {
   memcpy(gfx->getFramebuffer(), bgPlain, FRAME_BYTES);
   const float k = unitK();
   const char *u = useMph ? "mph" : "km/h";
   char a[32], b[32], c[32], d[32], e[32];
   const int Y0 = C - 62, DY = 48;
-  const char *titles[] = {"Trip", "Performance", "GPS & device"};
+  const char *titles[] = {"Trip", "Performance", "Rides", "GPS & device"};
   centerText(titles[infoPage], C, 128, AA_34, col.label);
   for (int i = 0; i < INFO_PAGES; i++) {
     int cx = C + (i - (INFO_PAGES - 1) / 2.0f) * 20;
@@ -1144,6 +1233,8 @@ void drawInfo() {
     infoRow(useMph ? "Last 0-60" : "Last 0-100", d, Y0 + 3 * DY);
     infoRow("All-time max", e, Y0 + 4 * DY);
     centerText(accArmed && !accLaunchMs ? "Ready: timing starts when you move" : "Stop for 1 s to time a run", C, Y0 + 4 * DY + 40, AA_24, col.dim);
+  } else if (infoPage == 2) {
+    drawRidesPage(Y0, DY);
   } else {
     snprintf(a, sizeof(a), "%d  %s", satellites, !haveFix ? "no fix" : fixQuality == 2 ? "SBAS" : "fix");
     snprintf(b, sizeof(b), "%.1f Hz  HDOP %.1f", gpsRateHz, hdop);
@@ -1171,9 +1262,7 @@ void drawDigits() {
   const float k = unitK();
   char buf[32];
 
-  aaDisc(C - 46, 76, 6, ok ? col.ok : col.warn);
-  snprintf(buf, sizeof(buf), "%d sats", satellites);
-  leftText(buf, C - 34, 84, AA_24, col.sub);
+  drawSats(84);
   drawBattery(C, 114);
 
   if (ok) {
@@ -1201,28 +1290,93 @@ void pageText(int p, char *val, char *sub, char *hint) {
   sub[0] = 0;
   strcpy(hint, "Tap to change");
   switch (p) {
-    case 0: strcpy(val, useMph ? "MPH" : "KM/H"); strcpy(hint, "Tap to switch"); break;
-    case 1:
+    case P_UNITS: strcpy(val, useMph ? "MPH" : "KM/H"); strcpy(hint, "Tap to switch"); break;
+    case P_GAUGE:
       if (scaleChoice == SCALE_AUTO) { strcpy(val, "AUTO"); sprintf(sub, "Now 0-%d", gaugeMax()); }
       else sprintf(val, "%d", SCALES[scaleChoice]);
       break;
-    case 2: {
+    case P_LAYOUT: {
       const char *names[] = {"DIAL", "DIGITS", "SPEED TEST"};
       const char *subs[] = {"Arc gauge", "One big number", "##.## with MAX"};
       strcpy(val, names[layout]); strcpy(sub, subs[layout]); break;
     }
-    case 3: sprintf(val, "%d", (int)roundf(tripMaxMph * unitK())); strcpy(sub, useMph ? "MPH" : "KM/H"); strcpy(hint, "Hold to reset"); break;
-    case 4: strcpy(val, BRIGHT_NAMES[brightness]); if (brightness == 0) sprintf(sub, "Now: %s", autoBrightName()); break;
-    case 5: strcpy(val, showAlt ? "SHOW" : "HIDE"); strcpy(sub, useMph ? "In feet" : "In metres"); break;
-    case 6:
+    case P_TRIP: sprintf(val, "%d", (int)roundf(tripMaxMph * unitK())); strcpy(sub, useMph ? "MPH" : "KM/H"); strcpy(hint, "Hold to reset"); break;
+    case P_BRIGHT: strcpy(val, BRIGHT_NAMES[brightness]); if (brightness == 0) sprintf(sub, "Now: %s", autoBrightName()); break;
+    case P_ELEV: strcpy(val, showAlt ? "SHOW" : "HIDE"); strcpy(sub, useMph ? "In feet" : "In metres"); break;
+    case P_THEME:
       if (themeChoice == THEME_AUTO) { strcpy(val, "AUTO"); sprintf(sub, "Now: %s", THEMES[activeTheme()].name); }
       else { strcpy(val, THEMES[themeChoice].name); for (char *q = val; *q; q++) *q = toupper(*q); }
       break;
-    case 7: sprintf(val, "%d%%", batteryPct); sprintf(sub, "%s  %.2f V", charging ? (batteryPct >= 100 ? "Charged" : "Charging") : "On battery", batteryV); strcpy(hint, "Hold 2 s to turn off"); break;
+    case P_BIKE:
+      if (netHubState() != HUB_LINKED) { strcpy(val, "NO BIKE"); strcpy(sub, "Link RuckusHub first"); strcpy(hint, "Rides save without a bike"); }
+      else {
+        netSelectedBikeLabel(val, 24);
+        strcpy(sub, netBikeCount() ? "New rides go to this bike" : "No bikes in your garage");
+      }
+      break;
+    case P_WIFI: {
+      char ss[33];
+      netWifiSsid(ss, sizeof(ss));
+      if (!netWifiConfigured()) { strcpy(val, "NOT SET"); strcpy(sub, "Set up from your phone"); strcpy(hint, "Hold to set up"); }
+      else if (!netWifiOn()) { strcpy(val, "OFF"); snprintf(sub, 32, "%.26s", ss); strcpy(hint, "Tap to turn on"); }
+      else if (netWifiConnected()) {
+        int b = netWifiBars();
+        strcpy(val, "ON");
+        snprintf(sub, 32, "%.20s  %s", ss, b >= 3 ? "strong" : b == 2 ? "good" : "weak");
+        strcpy(hint, "Tap to turn off");
+      } else { strcpy(val, "ON"); snprintf(sub, 32, "Looking for %.18s", ss); strcpy(hint, "Tap to turn off"); }
+      break;
+    }
+    case P_HUB: {
+      char msg[48];
+      netHubMessage(msg, sizeof(msg));
+      int h = netHubState();
+      if (h == HUB_LINKED) {
+        netHubName(val, 24);
+        if (netUploading()) strcpy(sub, "Uploading a ride...");
+        else if (waitingRides) snprintf(sub, 32, "%d ride%s to upload", waitingRides, waitingRides == 1 ? "" : "s");
+        else snprintf(sub, 32, "%.31s", msg[0] ? msg : "All rides uploaded");
+        strcpy(hint, "Hold 2 s to unlink");
+      } else if (h == HUB_NONE) {
+        strcpy(val, "NOT LINKED");
+        snprintf(sub, 32, "%.31s", msg[0] ? msg : "Link to upload your rides");
+        strcpy(hint, "Hold to link");
+      } else if (h == HUB_GETTING_CODE) {
+        strcpy(val, "...");
+        strcpy(sub, "Getting a code");
+        strcpy(hint, "Hold to cancel");
+      } else {
+        strlcpy(val, netHubCode(), 24);
+        strcpy(sub, "Type it at ruckushub.me/link");
+        strcpy(hint, "Hold to cancel");
+      }
+      break;
+    }
+    case P_POWER: sprintf(val, "%d%%", batteryPct); sprintf(sub, "%s  %.2f V", charging ? (batteryPct >= 100 ? "Charged" : "Charging") : "On battery", batteryV); strcpy(hint, "Hold 2 s to turn off"); break;
   }
 }
 
-const char *PAGE_NAMES[] = {"Units", "Gauge top speed", "Layout", "Trip max", "Brightness", "Elevation", "Theme", "Power"};
+const char *PAGE_NAMES[] = {"Units", "Gauge top speed", "Layout", "Trip max", "Brightness", "Elevation", "Theme",
+                            "Bike", "Wi-Fi", "RuckusHub", "Power"};
+
+// Big value font: the large fonts only have capitals, digits and a few signs.
+const AAFont &valueFont(const char *val) {
+  for (const char *q = val; *q; q++)
+    if (!strchr(" %-.0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ", *q)) return AA_34;
+  int len = strlen(val);
+  const AAFont &f = len > 6 ? AA_VAL80 : len > 4 ? AA_VAL100 : AA_VAL120;
+  return textWidth(val, f) <= 380 ? f : AA_34;
+}
+
+// Wi-Fi set-up running: tell the rider what to join on their phone.
+void drawPortalText(int ox) {
+  char buf[40];
+  centerText("On your phone, join this Wi-Fi:", C + ox, 184, AA_24, col.label);
+  centerText(netPortalSsid(), C + ox, 222, AA_34, col.num);
+  snprintf(buf, sizeof(buf), "Password  %s", netPortalPass());
+  centerText(buf, C + ox, 260, AA_34, col.num);
+  centerText("A page opens (or go to 192.168.4.1)", C + ox, 296, AA_24, col.label);
+}
 
 void drawSettings() {
   memcpy(gfx->getFramebuffer(), bgPlain, FRAME_BYTES);
@@ -1234,16 +1388,20 @@ void drawSettings() {
     centerText(PAGE_NAMES[p], C + ox, 140, AA_34, col.label);
     bool btn = pageHasButton(p);
     int vy = btn ? C + 18 : C + 38;
-    int len = strlen(val);
-    const AAFont &vf = len > 6 ? AA_VAL80 : len > 4 ? AA_VAL100 : AA_VAL120;
-    centerText(val, C + ox, vy, vf, col.num);
-    if (sub[0]) centerText(sub, C + ox, vy + 40, AA_28, col.label);
+    if (p == P_WIFI && netPortalActive()) {
+      drawPortalText(ox);
+      strcpy(hint, "Hold to stop");
+    } else {
+      const AAFont &vf = valueFont(val);
+      centerText(val, C + ox, &vf == &AA_34 ? vy - 14 : vy, vf, col.num);
+      if (sub[0]) centerText(sub, C + ox, vy + 40, AA_28, col.label);
+    }
     if (btn) {
       float held = (pressed && holdKind == 2 && p == page) ? min(1.0f, (millis() - pressMs) / (pageHoldSecs(p) * 1000.0f)) : 0;
       aaDisc(C + ox, BTN_Y, 44, col.track);
       aaRingArc(C + ox, BTN_Y, 44, 2, -90, 360, col.dim);
       if (held > 0) aaRingArc(C + ox, BTN_Y, 44, 6, -90, 360 * held, col.z2);  // progress ring
-      centerText(p == 7 ? "Off" : "Reset", C + ox, BTN_Y + 9, AA_28, col.num);
+      centerText(pageButtonLabel(p), C + ox, BTN_Y + 9, AA_28, col.num);
       centerText(hint, C + ox, BTN_Y + 72, AA_24, col.label);
     } else {
       centerText(hint, C + ox, C + 128, AA_28, col.warn);
@@ -1255,7 +1413,7 @@ void drawSettings() {
   }
   long idleSigned = (long)(millis() - lastTouchMs);
   unsigned long idle = idleSigned > 0 ? (unsigned long)idleSigned : 0;
-  if (!pressed && idle > 7000) {
+  if (!pressed && idle > 7000 && !pageBusy()) {
     char buf[20];
     snprintf(buf, sizeof(buf), "Closing in %lu", (10000 - min(idle, 10000UL) + 999) / 1000);
     centerText(buf, C, S - 34, AA_24, col.dim);
@@ -1315,7 +1473,9 @@ void powerOff(const char *why) {
   settingsOpen = false;
   if (allTimeMaxMph < tripMaxMph) allTimeMaxMph = tripMaxMph;
   saveSettings();
-  showMessage(why, "Saving trip");
+  showMessage(why, rideRecording() ? "Saving ride" : "Saving trip");
+  rideStop();
+  netStop();
   delay(1000);
   gpsBackupMode();
   delay(100);
@@ -1390,8 +1550,41 @@ void setup() {
     Serial.println("No GPS data: check the wiring");
     GPS.begin(38400, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
   }
+  ridesBegin();               // the very first start prepares the memory (a few seconds)
+  netBegin(FW_VERSION);
+  waitingRides = ridesWaiting();
   lastTouchMs = millis();
   sweepStartMs = millis();   // dial sweep right after start-up
+}
+
+// Ride recording: starts when you ride, one sample a second, ends after 5 minutes
+// stopped (the stop isn't part of the ride) or at 4 hours (then a new ride starts).
+void recordRide(unsigned long now) {
+  static unsigned long lastSampleMs = 0, stoppedSince = 0, nextTryMs = 0;
+  if (!ridesReady()) return;
+  if (!rideRecording()) {
+    if (riding && haveFix && utcDate[0] && utcHms[0] && now >= nextTryMs) {
+      char iso[24];
+      snprintf(iso, sizeof(iso), "%sT%.2s:%.2s:%.2sZ", utcDate, utcHms, utcHms + 2, utcHms + 4);
+      if (rideStart(iso, netHubState() == HUB_LINKED ? netSelectedBike() : -1, useMph)) {
+        lastSampleMs = now - 1000;
+        stoppedSince = 0;
+      } else {
+        nextTryMs = now + 60000;
+        toast("Ride memory full", 2500);
+      }
+    }
+    return;
+  }
+  if (now - lastSampleMs < 1000) return;
+  lastSampleMs += 1000;
+  if (now - lastSampleMs > 3000) lastSampleMs = now;          // don't catch up after a long pause
+  float mps = haveFix ? gpsMph * 0.44704f : 0;
+  rideSample(mps, haveFix && !isnan(altSmoothM), altSmoothM);
+  if (mps < 0.45f) { if (!stoppedSince) stoppedSince = now; }
+  else stoppedSince = 0;
+  if (stoppedSince && now - stoppedSince > 5UL * 60UL * 1000UL) { rideStop(); stoppedSince = 0; rideCacheMs = 0; }
+  else if (rideSeconds() >= RIDE_MAX_S) { rideStop(); rideCacheMs = 0; }
 }
 
 void loop() {
@@ -1414,6 +1607,7 @@ void loop() {
   }
 
   handleTouch(now);
+  netSetRiding(riding);
 
   // Speed, trip max, elevation
   shownMph += (gpsMph - shownMph) * min(1.0f, dt * 8);
@@ -1463,10 +1657,14 @@ void loop() {
     }
   }
 
+  recordRide(now);
+  static unsigned long lastWaiting = 0;
+  if (now - lastWaiting >= 5000) { lastWaiting = now; waitingRides = ridesWaiting(); }
+
   // Settings screen: slide between pages, close after 10 s untouched or when moving
   if (settingsOpen) {
     viewX = page * (float)S;
-    bool idle = !pressed && (long)(now - lastTouchMs) > 10000;
+    bool idle = !pressed && (long)(now - lastTouchMs) > 10000 && !pageBusy();
     if (idle || riding) {
       Serial.println(idle ? "Settings closed: 10 s without a touch" : "Settings closed: riding");
       settingsOpen = false;
