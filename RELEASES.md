@@ -38,5 +38,6 @@ hand. To rerun: Actions tab → "Firmware and update page" → Run workflow.
 - **v0.1.0-pre.1** (29 Nov 2026): first pre-release, published:
   https://github.com/Ceasar1010/ruckushub-speedometer-device/releases/tag/v0.1.0-pre.1
   See `CHANGELOG.md`.
-- **v0.2.0-pre.1** (29 Nov 2026): Speed Test layout, info screens, honest battery %, USB
-  update page. Branch `release/v0.2.0-pre`. See `CHANGELOG.md`.
+- **v0.2.0-pre.1**: prepared on `release/v0.2.0-pre` but never published; it became v1.0.0.
+- **v1.0.0** (30 Nov 2026): first official release (`main`, Stable on the update page):
+  Speed Test layout, info screens, honest battery %, USB update page. See `CHANGELOG.md`.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RuckusHub GPS Speedometer — Build Guide v0.2.0-pre.1</title>
+<title>RuckusHub GPS Speedometer — Build Guide v1.0.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 @page { size: Letter; margin: 16mm 15mm 18mm 15mm; }
@@ -52,12 +52,12 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <div class="brand">RuckusHub</div>
     <h1>GPS Speedometer</h1>
     <p class="lead" style="margin-top:3mm">Build guide: parts, wiring, 3D-printed case, firmware and every feature, for motorcycles and scooters.</p>
-    <p><span class="ver">PRE-RELEASE v0.2.0-pre.1</span> &nbsp; <span class="muted">29 November 2026</span></p>
+    <p><span class="ver">RELEASE v1.0.0</span> &nbsp; <span class="muted">30 November 2026</span></p>
   </div>
   <figure><img src="img/preview-dial-and-digits.png" alt="The speedometer screen: Dial layout with glow, and Digits layout"><figcaption>The screen: Dial layout (left, amber zone with glow) and Digits layout (right).</figcaption></figure>
   <div>
-    <p class="muted">Source, case files and firmware: <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a> (branch <code>release/v0.2.0-pre</code>).</p>
-    <p class="muted" style="font-size:8.5pt">This is a pre-release: the electronics and firmware have been bench- and road-tested; the case is a first version that may need small adjustments for your parts. Read "Known limitations" before building.</p>
+    <p class="muted">Source, case files and firmware: <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a> (branch <code>main</code>).</p>
+    <p class="muted" style="font-size:8.5pt">First official release: the electronics and firmware have been bench- and road-tested; the case is a first version that may need small adjustments for your parts. Read "Known limitations" before building.</p>
   </div>
 </div>
 
@@ -78,7 +78,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <li>Mounting and riding</li>
     <li>Troubleshooting</li>
     <li>Technical reference (pins, specs)</li>
-    <li>Known limitations in this pre-release</li>
+    <li>Known limitations in this release</li>
     <li>Credits and licences</li>
   </ol>
 
@@ -145,7 +145,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <li>A computer (Windows, macOS or Linux) and a USB-C <b>data</b> cable</li>
     <li>A paperclip (BOOT / RST through the case holes)</li>
   </ul>
-  <div class="note">Optional, for later firmware (not used in this pre-release): a microSD card (4–32 GB) for ride recording.</div>
+  <div class="note">Optional, for later firmware (not used in this release): a microSD card (4–32 GB) for ride recording.</div>
 </section>
 
 <!-- ============================ WIRING ============================ -->
@@ -238,14 +238,14 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   then <b>Install</b>. Leave <b>Erase device</b> unticked to keep your settings (tick it for the very
   first install). No Arduino IDE needed. If the device isn't listed, hold <b>BOOT</b> while
   plugging it in. The rest of this section is the Arduino IDE way, for changing the code yourself.</div>
-  <p>The release firmware is in <code>firmware/speedometer/</code> on the <code>release/v0.2.0-pre</code> branch. It is built and uploaded with the free Arduino IDE.</p>
+  <p>The release firmware is in <code>firmware/speedometer/</code> on the <code>main</code> branch. It is built and uploaded with the free Arduino IDE.</p>
   <h3>One-time set-up</h3>
   <div class="step"><b class="n">1</b><div>Install <b>Arduino IDE 2</b> from <a href="https://www.arduino.cc/en/software">arduino.cc/en/software</a>. Accept the driver prompts.</div></div>
   <div class="step"><b class="n">2</b><div><b>File → Preferences → Additional boards manager URLs</b>: <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></div></div>
   <div class="step"><b class="n">3</b><div><b>Boards Manager</b> (left sidebar): search <b>esp32</b>, choose <b>esp32 by Espressif Systems</b>, pick version <b>3.3.12</b> from the drop-down, <b>Install</b>. (Waveshare tests this board on 3.3.12; newer versions may not compile.)</div></div>
   <div class="step"><b class="n">4</b><div><b>Library Manager</b> (books icon): search <b>Arduino_GFX</b> and install <b>GFX Library for Arduino</b> by Moon On Our Nation (not "Adafruit GFX"); version 1.7.0 is tested. Accept "Install All" if asked.</div></div>
   <h3>Download and open</h3>
-  <div class="step"><b class="n">5</b><div>Open <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.2.0-pre">github.com/Ceasar1010/ruckushub-speedometer-device/tree/release/v0.2.0-pre</a>, click <b>Code → Download ZIP</b>, and extract it (or download the source ZIP from the v0.2.0-pre.1 release page).</div></div>
+  <div class="step"><b class="n">5</b><div>Open <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a>, click <b>Code → Download ZIP</b>, and extract it (or download the source ZIP from the v1.0.0 release page).</div></div>
   <div class="step"><b class="n">6</b><div>In Arduino IDE: <b>File → Open → firmware → speedometer → speedometer.ino</b>. Several tabs open; that's correct.</div></div>
   <h3>Board settings (Tools menu)</h3>
   <table class="kv">
@@ -407,7 +407,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
 
 <!-- ============================ LIMITATIONS ============================ -->
 <section>
-  <h2>14. Known limitations in this pre-release</h2>
+  <h2>14. Known limitations in this release</h2>
   <ul>
     <li><b>Case:</b> version 2 was drawn from the makers' drawings and calipers but has not been fully test-fitted. Print the fit test first; small adjustments to <code>case.scad</code> may be needed (USB-C opening, BOOT/RST hole angles, GPS pod).</li>
     <li><b>Wake on USB</b> relies on the battery voltage rising; with a full battery, use BOOT.</li>
