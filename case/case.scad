@@ -25,7 +25,7 @@
 
 /* [What to show] */
 part = "exploded"; // [assembly, exploded, tub, carrier, lid, fittest, screengasket, lidgasket, buttons]
-// fittest = just the front 12 mm of the tub (screen window, board ring, RST/BOOT holes):
+// fittest = just the front of the tub (screen window, board ring, RST/BOOT flex buttons):
 // a quick print to check the board fits before printing the whole case
 show_parts = true;     // see-through stand-ins for board, battery, GPS
 upright = false;       // stand it up as on the bike (preview only)
@@ -87,7 +87,19 @@ button_hole_d = 4;     // RST / BOOT holes (for the printed push-buttons, or a p
 // photo (30 Nov 2026) showed the switch about 1.6 mm further back, so +0.8. CHECK on a print.
 button_z_from_pcb = 0.8;
 
-/* [Printed push-buttons for RST and BOOT] */
+/* [RST and BOOT buttons] */
+// "flex": a tongue cut into the wall by a U-shaped slot, joined at the screen end, with a
+//         bump on its inside that presses the board's switch (no loose parts). Default.
+// "hole": plain holes, for the separate printed push-buttons (part = "buttons") or a paperclip.
+button_style = "flex"; // [flex, hole]
+flex_w = 6.5;          // tongue width
+flex_t = 1.2;          // tongue thickness (the wall is 3): thin enough to flex
+flex_slot = 0.8;       // width of the U-shaped slot
+flex_past = 4.5;       // tongue runs this far past the switch (toward the back): press here
+flex_nub_d = 3.0;      // the bump on the inside
+flex_dot = true;       // small raised dot on the outside: where to press
+
+/* [Printed push-buttons (only with button_style = "hole")] */
 // A plunger goes into each hole from the inside (before the board goes in): its collar
 // stops it falling out, the board's own switch pushes it back out.
 btn_shaft_d = 3.5;     // through the 4 mm hole
@@ -185,13 +197,45 @@ module tub() {
     // pressure vent on the left side (seen from the back)
     if (vent_d > 0) translate([-r_in - wall - 1, 0, carrier_z + carrier_t + foam_t + batt_t / 2])
       rotate([0, 90, 0]) cylinder(d = vent_d, h = wall + 2);
-    // RST and BOOT holes at the height of the switches, plus room inside for the
-    // push-buttons' collars (cut into the board-centring ring where they overlap)
-    for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a]) rotate([0, 90, 0]) {
-      cylinder(d = button_hole_d, h = r_out + 5);
-      translate([0, 0, r_in - btn_collar_t - 0.8]) cylinder(d = btn_collar_d + 0.8, h = btn_collar_t + 0.8 + 0.01);
-    }
+    // RST and BOOT
+    if (button_style == "hole")
+      // holes at the height of the switches, plus room inside for the push-buttons' collars
+      for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a]) rotate([0, 90, 0]) {
+        cylinder(d = button_hole_d, h = r_out + 5);
+        translate([0, 0, r_in - btn_collar_t - 0.8]) cylinder(d = btn_collar_d + 0.8, h = btn_collar_t + 0.8 + 0.01);
+      }
+    else
+      for (a = [rst_angle, boot_angle]) rotate([0, 0, a]) flex_cut();
   }
+  if (button_style == "flex") for (a = [rst_angle, boot_angle]) rotate([0, 0, a]) flex_add();
+}
+
+// ---------- flex buttons (in the tub wall) ----------
+// Worked out along +X (the switch direction); rotated to each switch angle.
+flex_end = button_z + flex_past;                         // free end of the tongue
+module flex_cut() {
+  r0 = board_d / 2 + clear - 0.05;                        // don't touch anything nearer the centre
+  // the U: two slots along the depth and one across the free end
+  for (sy = [-1, 1]) translate([r0, sy * (flex_w + flex_slot) / 2 - flex_slot / 2, front_t])
+    cube([r_out + 2 - r0, flex_slot, flex_end - front_t]);
+  translate([r0, -flex_w / 2 - flex_slot, flex_end]) cube([r_out + 2 - r0, flex_w + 2 * flex_slot, flex_slot]);
+  // thin the tongue from the inside (this also frees it from the board-centring ring)
+  intersection() {
+    translate([0, 0, front_t]) cylinder(r = r_out - flex_t, h = flex_end - front_t + 0.01);
+    translate([r0, -flex_w / 2 - 0.01, front_t]) cube([r_out, flex_w + 0.02, flex_end - front_t + 0.01]);
+  }
+}
+module flex_add() {
+  tip_r = board_d / 2 + btn_switch_out + btn_gap;         // bump stops this far out (just off the switch)
+  face_r = r_out - flex_t + 0.3;                          // a little into the tongue so they join
+  reach = face_r - tip_r;
+  // bump: a short bar to the switch, with a 45-degree underside so it prints without support
+  hull() {
+    translate([tip_r, 0, button_z]) rotate([0, 90, 0]) cylinder(d = flex_nub_d, h = 0.5);
+    translate([face_r - 0.5, -flex_nub_d / 2, button_z - flex_nub_d / 2 - reach]) cube([0.5, flex_nub_d, reach + flex_nub_d]);
+  }
+  // raised dot on the outside, near the free end: press here
+  if (flex_dot) translate([r_out - 0.4, 0, flex_end - 2.5]) rotate([0, 90, 0]) scale([1, 1, 0.5]) sphere(d = 2.6);
 }
 
 // ---------- carrier plate (board screws to it, battery rests behind it) ----------
@@ -272,7 +316,7 @@ module stand_ins() {
 module show() {
   if (part == "tub") tub();
   else if (part == "lid") translate([0, 0, lid_t]) rotate([180, 0, 0]) lid();
-  else if (part == "fittest") intersection() { tub(); translate([-100, -100, 0]) cube([200, 200, front_t + gasket_t + board_front_t + 3]); }
+  else if (part == "fittest") intersection() { tub(); translate([-100, -100, 0]) cube([200, 200, max(front_t + gasket_t + board_front_t + 3, button_style == "flex" ? flex_end + 2.5 : 0)]); }
   else if (part == "carrier") translate([0, 0, carrier_t]) rotate([180, 0, 0]) carrier();
   // TPU gaskets (print in TPU / flexible filament)
   else if (part == "screengasket")   // ring between the screen glass and the front wall
@@ -287,7 +331,7 @@ module show() {
     color("#8a5cf0") translate([0, 0, carrier_z + g * 22]) carrier();
     color("#55585e") translate([0, 0, depth + g * 45]) lid();
     if (show_parts) translate([0, 0, g * 10]) stand_ins();
-    color("#ff6a13") for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a])
+    if (button_style == "hole") color("#ff6a13") for (a = [rst_angle, boot_angle]) translate([0, 0, button_z]) rotate([0, 0, a])
       translate([board_d / 2 + btn_switch_out + btn_gap + g * 0, 0, 0]) rotate([0, 90, 0]) push_button();
   }
 }

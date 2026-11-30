@@ -2,10 +2,10 @@
 
 ## Unreleased (develop, firmware 1.2.0-dev)
 
-- **Case:** RST and BOOT holes moved 1.6 mm toward the back so they line up with the
-  board's switches (they were too close to the screen on the first print). New printable
-  **push-buttons** for RST and BOOT (`case/stl/speedometer-case-buttons.stl`), so no
-  paperclip is needed. (Case only; Dev firmware is the same as Beta.)
+- **Case:** RST and BOOT are now **flex tabs** built into the case wall (a U-shaped slot
+  with a bump inside that presses the board's switch; press the raised dot), moved 1.6 mm
+  toward the back to line up with the switches. No holes, no paperclip. (Case only; Dev
+  firmware is the same as Beta.)
 
 ## v1.1.0-pre.1 — pre-release (30 Nov 2026)
 

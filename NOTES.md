@@ -442,12 +442,14 @@ To test on the device: set up Wi-Fi, link, pick a bike, ride over 1 minute, stop
 
 ## Case
 
-**RST/BOOT holes moved (30 Nov 2026, owner's photo of the first print):** with the screen
-fully seated the switches sat about 1.6 mm further back than the holes (the switches are
-on the back of the PCB). `button_z_from_pcb` = +0.8 (was -0.8). New printed **push-buttons**
-(`part = "buttons"`, `stl/speedometer-case-buttons.stl`): 3.5 mm shaft in the 4 mm hole,
-6 mm collar inside (pocket cut into the board ring), tip reaching to 0.3 mm from the switch
-(`btn_switch_out` 0.5 is a CHECK). Inserted from the inside before the board.
+**RST/BOOT (30 Nov 2026, owner's photo of the first print):** the switches sat about
+1.6 mm further back than the first holes (they are on the back of the PCB):
+`button_z_from_pcb` = +0.8 (was -0.8). Owner then chose **flex tabs** over holes/buttons
+(`button_style = "flex"`): a U-shaped slot (0.8 mm) cuts a 6.5 mm wide tongue in the wall,
+thinned to 1.2 mm, joined at the screen end (prints upward from there), free end 4.5 mm past
+the switch with a raised dot to press; inside it a bump (45° underside, no support) reaches to
+0.3 mm from the switch (`btn_switch_out` 0.5 is a CHECK). The ring is cut away behind each
+tongue. `button_style = "hole"` + `part = "buttons"` still make the separate plungers.
 
 Version 2, **round puck**: `case/case.scad` (OpenSCAD, free). All sizes are numbers at the
 top, taken from the makers' drawings; anything marked CHECK or PHOTO still needs calipers.

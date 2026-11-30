@@ -7,12 +7,11 @@ Everything needed to put the speedometer in its case. "Have" = the owner already
 
 | Qty | Part | File | Material | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | Front shell (tub) | `speedometer-case-tub.stl` | ASA or PETG (PLA for a trial) | Screen face down on the bed. No supports. |
+| 1 | Front shell (tub) | `speedometer-case-tub.stl` | ASA or PETG (PLA for a trial) | Screen face down on the bed. No supports. RST and BOOT are flex tabs in the wall (press the dot). |
 | 1 | Carrier plate | `speedometer-case-carrier.stl` | same | Flat side down. |
 | 1 | Back lid | `speedometer-case-lid.stl` | same | Outside face down. |
 | 1 | Screen gasket | `speedometer-case-screengasket.stl` | TPU (flexible) | 1 mm ring between the screen glass and the front wall. Optional for a trial. |
 | 1 | Lid gasket | `speedometer-case-lidgasket.stl` | TPU (flexible) | Sits in the groove on the tub's rim. Optional for a trial (or use 1.5 mm silicone cord, about 25 cm). |
-| 2 | Push-buttons (RST, BOOT) | `speedometer-case-buttons.stl` (both in one file) | PETG/ASA, or TPU for a softer press | Stand them on the small tip (as in the file). No supports: the collar's underside is 45°. Put them in the holes **from the inside** before the board goes in. |
 | (1) | Fit test | `speedometer-case-fittest.stl` | anything | Front 12 mm of the tub, to check the board fit first. |
 
 ## Screws, inserts and mount
@@ -44,7 +43,7 @@ Everything needed to put the speedometer in its case. "Have" = the owner already
 | --- | --- | --- |
 | 1 | USB-C cable | Plugs straight in through the 13 × 7.5 mm bottom opening: check its plug body fits |
 | 1 | USB-C rubber dust plug | Covers the port when unplugged (rain) |
-| (2) | Small rubber caps, about 4 mm | Only if you don't use the printed push-buttons |
+
 | 1 | M5 adhesive pressure vent (Gore-style), optional | Over the vent hole on the left side; or a dab of silicone to seal it |
 
 ## Tools
