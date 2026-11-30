@@ -317,6 +317,11 @@ https://claude.ai/artifact/2zZrgXat8qBA5DrF7ApMHg
 
 ## Interface (approved, keep this design)
 
+**Online simulator (30 Nov 2026):** https://ruckushub.me/device/speedometer shows
+`simulator.html` from develop (published to gh-pages `…/simulator/` by the firmware
+workflow on every change). Development page: not linked from RuckusHub, noindex.
+`/device/…` is kept for future devices (owner plans a Ruckus tachometer on the same screen).
+
 **Added 30 Nov 2026 (owner):** satellites + Wi-Fi icon centred together and lowered on the
 Dial (y 124, battery 154; icon arcs 5.5/10/14.5) so they clear the dial numbers.
 Settings **Night theme** (Auto theme → Night at sunset / +1 / +2 (default) / +3 h until
