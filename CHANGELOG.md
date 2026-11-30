@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (develop, firmware 0.3.0-dev)
+## v1.1.0-pre.1 — pre-release (30 Nov 2026)
+
+Branch `release/v1.1.0-pre`, tag `v1.1.0-pre.1`. Build guide:
+`docs/RuckusHub-Speedometer-Build-Guide-v1.1.0-pre.1.pdf`. Install from the USB update page
+(Beta). Needs RuckusHub 3.35-A26 or later (live) for linking and uploads.
 
 - **Rides are recorded** in the board's own memory (no SD card): start by themselves when
   you ride, speed and elevation once a second (never your position), end after 5 minutes

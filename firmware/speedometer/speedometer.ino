@@ -29,7 +29,7 @@
 #include "rides.h"
 #include "net.h"
 
-#define FW_VERSION "0.3.0-dev"
+#define FW_VERSION "1.1.0-pre.1"
 
 #define SCREEN_ROTATION 1    // 1 = upright with USB-C at the bottom
 #define TOUCH_DEBUG false    // true = print touch positions in the Serial Monitor
