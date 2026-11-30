@@ -46,8 +46,23 @@ entries+=("{\"channel\":\"dev\",\"version\":\"$fw\",\"build\":\"$sha\",\"date\":
 
 # ---- Stable and Beta: from GitHub Releases ----
 releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30")
-stable=$(jq -r '[.[] | select(.draft|not) | select(.prerelease|not)][0].tag_name // empty' <<<"$releases")
-beta=$(jq -r '[.[] | select(.draft|not)][0].tag_name // empty' <<<"$releases")
+# Highest version number wins (not the most recently published), so publishing an
+# official release after a newer pre-release doesn't move Beta backwards.
+# v1.1.0-pre.1 sorts above v1.0.0 and below v1.1.0.
+newest() {  # $1 = "all" or "official"
+  python3 -c '
+import json, re, sys
+rels = [r for r in json.load(sys.stdin) if not r["draft"] and (sys.argv[1] == "all" or not r["prerelease"])]
+def key(r):
+    m = re.match(r"v?(\d+)\.(\d+)\.(\d+)(?:-pre\.(\d+))?", r["tag_name"])
+    if not m: return (-1, 0, 0, 0, 0)
+    a, b, c, pre = m.groups()
+    return (int(a), int(b), int(c), 0 if pre else 1, int(pre or 0))
+print(max(rels, key=key)["tag_name"] if rels else "")
+' "$1" <<<"$releases"
+}
+stable=$(newest official)
+beta=$(newest all)
 
 for pair in "stable:$stable" "beta:$beta"; do
   ch="${pair%%:*}"; tag="${pair#*:}"
