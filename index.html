@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speedometer Updater</title>
+<meta name="description" content="Update the RuckusHub Speedometer device over USB-C from Chrome or Edge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/esp-web-tools@10.5.2/dist/web/install-button.js"></script>
+<style>
+:root {
+  --bg: #0b0b0c; --panel: #161618; --line: #2a2a2e; --text: #f2f2f3; --sub: #a3a5ab;
+  --accent: #f06a0f; --accent-ink: #ffffff; --ok: #2fe07a; --warn: #ffb020; --bad: #ff5a4f;
+  /* ESP Web Tools dialog colours */
+  --mdc-theme-primary: #f06a0f; --mdc-theme-on-primary: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f6f7; --panel: #ffffff; --line: #dedfe3; --text: #141416; --sub: #5d6067;
+    --accent: #d65a05; --ok: #138a47; --warn: #a86a00; --bad: #c8281e;
+    --mdc-theme-primary: #d65a05;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f6f6f7; --panel: #ffffff; --line: #dedfe3; --text: #141416; --sub: #5d6067;
+  --accent: #d65a05; --ok: #138a47; --warn: #a86a00; --bad: #c8281e;
+  --mdc-theme-primary: #d65a05;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 "Barlow", system-ui, sans-serif;
+}
+main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.logo { width: 52px; height: 52px; flex: none; }
+h1, h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; letter-spacing: .01em; margin: 0; }
+h1 { font-size: 34px; line-height: 1.05; }
+h1 small { display: block; color: var(--sub); font-size: 17px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+h2 { font-size: 22px; margin: 32px 0 10px; }
+p { margin: 8px 0; }
+.lead { color: var(--sub); margin-bottom: 20px; }
+.notice {
+  border: 1px solid var(--line); border-left: 4px solid var(--warn); background: var(--panel);
+  border-radius: 10px; padding: 12px 14px; margin: 16px 0;
+}
+.notice.bad { border-left-color: var(--bad); }
+.channels { display: grid; gap: 10px; }
+.ch {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; cursor: pointer;
+}
+.ch:has(input:checked) { border-color: var(--accent); }
+.ch.off { opacity: .5; cursor: not-allowed; }
+.ch input { grid-row: span 2; width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.ch b { font-family: "Barlow Condensed", sans-serif; font-size: 21px; }
+.ch .ver { font-variant-numeric: tabular-nums; color: var(--text); margin-left: 6px; font-weight: 600; }
+.ch .what { color: var(--sub); font-size: 14px; }
+.go { margin: 22px 0 6px; }
+.go button {
+  font: 700 22px "Barlow Condensed", sans-serif; letter-spacing: .04em;
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px;
+  padding: 14px 34px; cursor: pointer; min-width: 220px;
+}
+.go button:hover { filter: brightness(1.08); }
+.go button:disabled { opacity: .5; cursor: not-allowed; }
+ol { padding-left: 22px; margin: 8px 0; }
+ol li { margin: 6px 0; }
+.small { color: var(--sub); font-size: 14px; }
+code, kbd { font: 14px ui-monospace, Menlo, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+summary { cursor: pointer; font-weight: 600; }
+a { color: var(--accent); }
+esp-web-install-button:not(:defined) [slot="unsupported"],
+esp-web-install-button:not(:defined) [slot="not-allowed"] { display: none; }
+.news { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
+.news h3 { font: 700 19px "Barlow Condensed", sans-serif; margin: 0 0 4px; }
+.news ul { margin: 6px 0; padding-left: 20px; }
+.news li { margin: 4px 0; }
+.news p { margin: 6px 0; color: var(--sub); font-size: 15px; }
+.news a { font-size: 14px; }
+footer { margin-top: 40px; color: var(--sub); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="logo" viewBox="0 0 52 52" aria-hidden="true">
+      <circle cx="26" cy="26" r="24" fill="#000"/>
+      <circle cx="26" cy="26" r="19" fill="none" stroke="#f06a0f" stroke-width="5"
+              stroke-dasharray="90 200" transform="rotate(135 26 26)" stroke-linecap="round"/>
+      <text x="26" y="32" text-anchor="middle" fill="#fff"
+            font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="17">rh</text>
+    </svg>
+    <h1><small>RuckusHub</small>Speedometer Updater</h1>
+  </header>
+  <p class="lead">Update your speedometer over the USB-C cable. No Arduino IDE needed.</p>
+
+  <div id="browserWarn" class="notice bad" hidden>
+    This page needs <b>Chrome</b> or <b>Edge</b> on a computer (Windows, Mac, Linux or
+    Chromebook). Firefox, Safari and phones can't talk to USB devices.
+  </div>
+
+  <h2>1. Choose a version</h2>
+  <div class="channels" id="channels">
+    <p class="small">Loading versions…</p>
+  </div>
+  <section id="news" class="news" hidden aria-live="polite">
+    <h3 id="newsTitle">What's new</h3>
+    <div id="newsBody"></div>
+    <a id="newsLink" href="#" target="_blank" rel="noopener" hidden>Release page on GitHub</a>
+  </section>
+  <div id="devWarn" class="notice" hidden>
+    <b>Dev builds are for testing.</b> They have the newest changes and may have bugs. You can
+    always go back to Beta or Stable here.
+  </div>
+
+  <h2>2. Plug in and update</h2>
+  <ol>
+    <li>Close Arduino IDE if it's open (it can hold the connection).</li>
+    <li>Plug the speedometer into this computer with a USB-C <b>data</b> cable.</li>
+    <li>Click <b>Update</b> below and pick the device in the list (it's called
+      <i>USB JTAG/serial debug unit</i> or <i>ESP32-S3</i>), then <b>Connect</b>.</li>
+    <li>Click <b>Install</b>. When it asks about <b>Erase device</b>:
+      <b>leave it unticked</b> to keep your settings (theme, units, max speeds).
+      Tick it only for the very first install or if the device acts strange.</li>
+    <li>Wait for 100 %. The speedometer restarts by itself with the new version.</li>
+  </ol>
+
+  <div class="go">
+    <esp-web-install-button id="installer">
+      <button slot="activate" id="goBtn">UPDATE</button>
+      <span slot="unsupported"><button disabled>UPDATE</button>
+        <p class="small">Your browser can't do this. Open the page in Chrome or Edge on a computer.</p></span>
+      <span slot="not-allowed"><button disabled>UPDATE</button>
+        <p class="small">This page has to be opened from its https:// address.</p></span>
+    </esp-web-install-button>
+  </div>
+  <p class="small" id="picked"></p>
+
+  <h2>If something goes wrong</h2>
+  <details>
+    <summary>The device isn't in the list</summary>
+    <ol>
+      <li>Try another USB-C cable. Some cables only charge and can't carry data.</li>
+      <li>Unplug the speedometer. <b>Hold BOOT</b>, plug the cable back in, then let go.
+        That puts it in update mode. Click Update again.</li>
+      <li>Make sure Arduino IDE (and its Serial Monitor) is closed.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>The screen stays black after updating</summary>
+    <p>Press <b>RST</b> once. If you used the BOOT trick above, the device waits for that.
+      If it still doesn't start, update again with <b>Erase device</b> ticked (your
+      settings go back to the defaults).</p>
+  </details>
+  <details>
+    <summary>Going back to an older version</summary>
+    <p>Pick Stable or Beta above and update the same way. If an older version doesn't start
+      properly, update again with <b>Erase device</b> ticked.</p>
+  </details>
+
+  <footer>
+    Firmware and build guide:
+    <a href="https://github.com/Ceasar1010/ruckushub-speedometer-device">github.com/Ceasar1010/ruckushub-speedometer-device</a>
+    · Part of <a href="https://ruckushub.me">RuckusHub</a>.
+    Uses Espressif's ESP Web Tools.
+  </footer>
+</main>
+
+<script>
+const CHANNELS = {
+  stable: { name: "Stable", what: "Official release. Best for everyday riding." },
+  beta:   { name: "Beta",   what: "Pre-release, for testing the next official version." },
+  dev:    { name: "Dev",    what: "Newest work from the develop branch. May have bugs." },
+};
+const installer = document.getElementById("installer");
+const picked = document.getElementById("picked");
+const goBtn = document.getElementById("goBtn");
+
+if (!("serial" in navigator)) document.getElementById("browserWarn").hidden = false;
+
+function fmtDate(s) {
+  if (!s) return "";
+  try { return new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); }
+  catch (e) { return ""; }
+}
+
+function choose(ch, info) {
+  installer.setAttribute("manifest", ch + "/manifest.json");
+  document.getElementById("devWarn").hidden = ch !== "dev";
+  goBtn.disabled = false;
+  const v = info.version + (info.build ? " (" + info.build + ")" : "");
+  picked.textContent = "Will install " + CHANNELS[ch].name + " " + v + ".";
+  // "What's new": generated from CHANGELOG.md by the GitHub build (our own escaped HTML)
+  const news = document.getElementById("news");
+  news.hidden = !info.notes;
+  document.getElementById("newsTitle").textContent = "What's new in " + CHANNELS[ch].name + " " + info.version;
+  document.getElementById("newsBody").innerHTML = info.notes || "";
+  const link = document.getElementById("newsLink");
+  link.hidden = !info.url;
+  if (info.url) link.href = info.url;
+  try { localStorage.setItem("speedo-channel", ch); } catch (e) {}
+}
+
+fetch("channels.json", { cache: "no-store" })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(list => {
+    const box = document.getElementById("channels");
+    box.innerHTML = "";
+    const byCh = Object.fromEntries(list.map(e => [e.channel, e]));
+    let saved = null;
+    try { saved = localStorage.getItem("speedo-channel"); } catch (e) {}
+    const first = ["stable", "beta", "dev"].find(c => byCh[c] && byCh[c].version);
+    const start = saved && byCh[saved] && byCh[saved].version ? saved : first;
+    for (const ch of ["stable", "beta", "dev"]) {
+      const info = byCh[ch] || { version: null };
+      const ok = !!info.version;
+      const label = document.createElement("label");
+      label.className = "ch" + (ok ? "" : " off");
+      const input = document.createElement("input");
+      input.type = "radio"; input.name = "channel"; input.value = ch; input.disabled = !ok;
+      input.checked = ch === start;
+      input.addEventListener("change", () => choose(ch, info));
+      const title = document.createElement("div");
+      title.innerHTML = "<b></b><span class='ver'></span>";
+      title.querySelector("b").textContent = CHANNELS[ch].name;
+      title.querySelector(".ver").textContent = ok
+        ? info.version + (info.build ? " · " + info.build : "") : "";
+      const what = document.createElement("div");
+      what.className = "what";
+      what.textContent = ok
+        ? CHANNELS[ch].what + (info.date ? " " + fmtDate(info.date) + "." : "")
+        : (ch === "stable" ? "No official release yet." : "Nothing here yet.");
+      label.append(input, title, what);
+      box.append(label);
+    }
+    if (start) choose(start, byCh[start]); else goBtn.disabled = true;
+  })
+  .catch(() => {
+    document.getElementById("channels").innerHTML =
+      "<p class='notice bad'>Couldn't load the list of versions. Refresh the page to try again.</p>";
+    goBtn.disabled = true;
+  });
+</script>
+</body>
+</html>

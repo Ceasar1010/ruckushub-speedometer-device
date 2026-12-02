@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS Speedometer Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a hobby build, practical
+   IDEA a bench test rig: the real round screen in its housing, with switches that fake the bike
+   PICTURE the 466x466 AMOLED face, drawn at true pixel size, live
+   COLOUR graphite bench, black glass, signal green, amber, red; one orange accent on controls
+   TYPE Barlow Condensed (instrument numerals) + Inter
+   LAYOUT laptop: device left, control panel right; phone: title, device, controls */
+:root{color-scheme:light dark;--bg:light-dark(#e6e7e9,#121315);--panel:light-dark(#f7f7f8,#1c1d20);--ink:light-dark(#151618,#ececee);--mute:light-dark(#5b5e66,#9a9ca3);--edge:light-dark(#c9cbd0,#2e3035);--acc:#ff5a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,46px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 24px;max-width:62ch}
+.rig{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.dev{display:grid;place-items:center;gap:12px}
+.housing{width:min(100%,520px);aspect-ratio:1;border-radius:50%;padding:5.5%;background:radial-gradient(circle at 30% 25%,#4a4c52,#1b1c1f 60%,#0c0c0d);box-shadow:inset 0 2px 3px rgba(255,255,255,.18),0 14px 30px rgba(0,0,0,.35)}
+canvas{width:100%;height:100%;display:block;border-radius:50%;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.tryit{font-size:14px;text-align:center;max-width:36ch;margin:0}
+.devnote{font-size:13px;color:var(--mute);text-align:center}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px 20px;display:grid;gap:18px}
+.row{display:grid;gap:8px}
+.lab{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:15px}
+.lab output{font:600 20px "Barlow Condensed",sans-serif;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.state{font:600 15px Inter,sans-serif;padding:10px 12px;border-radius:9px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px 28px;border-top:1px solid var(--edge);margin-top:28px;padding-top:22px}
+.notes h2{font:700 22px "Barlow Condensed",sans-serif;margin:0 0 4px}
+.notes p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:760px){.rig{grid-template-columns:minmax(0,1fr)}.housing{width:min(100%,420px)}}
+</style>
+
+<div class="band">
+  <h1>GPS speedometer simulator</h1>
+  <p class="sub">The interface for the Waveshare 1.43" AMOLED (466 × 466), running on simulated GPS data. Ride, stop, lose the signal or cut the power and see what the screen does.</p>
+
+  <div class="rig">
+    <div class="dev">
+      <div class="housing"><canvas id="scr" width="466" height="466" aria-label="Simulated speedometer screen"></canvas></div>
+      <div class="devnote" id="devnote">Screen on · drawing at 30 fps · GPS 10 Hz</div>
+      <p class="tryit"><b>Try it:</b> press <b>Park</b>, then press and hold the screen for 2 s to open settings. Swipe left and right, tap to change.</p>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Mode">
+          <button class="btn main" id="ride">▶ Simulate a ride</button>
+          <button class="btn" id="park">Park</button>
+          <button class="btn" id="manual">Manual speed</button>
+        </div>
+        <div class="state" id="mode">Riding: town loop with stops</div>
+      </div>
+
+      <div class="row">
+        <div class="lab"><label for="spd">Speed (true)</label><output id="spdOut">0 mph</output></div>
+        <input type="range" id="spd" min="0" max="160" step="0.5" value="0">
+        <div class="lab"><span>Road elevation (true)</span><output id="altOut">1,200 ft</output></div>
+        <p class="hint">Moving this switches to manual. The GPS adds about ±0.3 mph of noise, like the real module.</p>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>GPS signal</span></div>
+        <div class="seg" role="group" aria-label="GPS signal">
+          <button aria-pressed="true" data-gps="fix">Clear sky</button>
+          <button aria-pressed="false" data-gps="lost">Tunnel / lost</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>USB power</span><output id="battOut">Battery 80 %</output></div>
+        <div class="seg" role="group" aria-label="USB power">
+          <button aria-pressed="true" data-usb="on">Plugged in</button>
+          <button aria-pressed="false" data-usb="off">Unplugged</button>
+          <button class="btn" id="wake">Press BOOT</button>
+        </div>
+        <p class="hint">Unplugged, it keeps running on the battery (sped up here: 1 % every 2 s). Turn it off in settings, Power page. Press BOOT or plug in USB to turn it on.</p>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>Home Wi-Fi</span><output id="netOut">Not set up</output></div>
+        <div class="seg" role="group" aria-label="Home Wi-Fi">
+          <button aria-pressed="true" data-wifi="home">In range</button>
+          <button aria-pressed="false" data-wifi="away">Away</button>
+        </div>
+        <p class="hint">Settings, Wi-Fi: hold Set up (the simulated phone saves the network after a few seconds). Settings, RuckusHub: hold Link; the code is approved after a few seconds. Rides record when you ride and upload when home Wi-Fi is in range and you're stopped.</p>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>Units</span></div>
+        <div class="seg" role="group" aria-label="Units">
+          <button aria-pressed="true" data-unit="mph">mph</button>
+          <button aria-pressed="false" data-unit="kmh">km/h</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>Gauge top speed</span></div>
+        <div class="seg" role="group" aria-label="Gauge top speed">
+          <button aria-pressed="false" data-max="40">40</button>
+          <button aria-pressed="false" data-max="60">60</button>
+          <button aria-pressed="false" data-max="80">80</button>
+          <button aria-pressed="true" data-max="100">100</button>
+          <button aria-pressed="false" data-max="120">120</button>
+          <button aria-pressed="false" data-max="160">160</button>
+          <button aria-pressed="false" data-max="auto">Auto</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="lab"><span>Theme</span></div>
+        <div class="seg" role="group" aria-label="Theme">
+          <button aria-pressed="true" data-skin="black">Black</button>
+          <button aria-pressed="false" data-skin="red">Red</button>
+          <button aria-pressed="false" data-skin="orange">Orange</button>
+          <button aria-pressed="false" data-skin="gold">Gold</button>
+          <button aria-pressed="false" data-skin="green">Green</button>
+          <button aria-pressed="false" data-skin="blue">Blue</button>
+          <button aria-pressed="false" data-skin="purple">Purple</button>
+          <button aria-pressed="false" data-skin="teal">Teal</button>
+          <button aria-pressed="false" data-skin="night">Night</button>
+          <button aria-pressed="false" data-skin="auto">Auto</button>
+        </div>
+        <div class="seg" role="group" aria-label="Time of day">
+          <button aria-pressed="true" data-tod="day">Daytime</button>
+          <button aria-pressed="false" data-tod="night">Night (after sunset + Night theme hours)</button>
+        </div>
+        <p class="hint">Auto uses Black by day and Night after sunset (the GPS knows the time and place).</p>
+      </div>
+
+      <button class="btn" id="reset">Reset trip max</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div><h2>Arc vs number</h2><p>The arc eases toward each GPS reading every frame. The big number changes only 4 times a second so it can be read at a glance.</p></div>
+    <div><h2>Stopped is zero</h2><p>Readings under 1 mph show as 0, because GPS drifts slightly when you are standing still.</p></div>
+    <div><h2>Power</h2><p>USB charges the battery; unplugged, it keeps running. Settings, Power page: hold Off for 2 s to save the trip and turn off. Press BOOT or plug in USB to turn on. At 10 % it warns; when the battery is empty it saves and turns off by itself.</p></div>
+    <div><h2>Settings</h2><p>Hold the screen 2 s while stopped. Swipe between Units, Gauge top speed, Trip max and Brightness. It closes after 10 s untouched, or as soon as you move.</p></div>
+    <div><h2>Elevation</h2><p>From the GPS. Its height reading wobbles by several metres, so the screen shows a 3 s smoothed value, rounded to 10 ft (or 3 m). The simulated ride rolls over hills as you go.</p></div>
+    <div><h2>Themes</h2><p>Colour themes glow at the rim and stay dark behind the number. The arc sits on a dark band so green, amber and red show on any colour. Black uses the least power: on AMOLED, black pixels are off.</p></div>
+    <div><h2>Rides and RuckusHub</h2><p>Rides record by themselves (red dot by the battery): speed and elevation once a second, never the route, in the board's own memory. A ride ends after 5 minutes stopped. Pick the bike before you ride (Settings, Bike); finished rides upload to RuckusHub over home Wi-Fi. The Wi-Fi icon next to the satellites shows the signal (green while uploading).</p></div>
+    <div><h2>Info and Speed Test</h2><p>Swipe left on the speedometer for four info pages: Trip (distance, moving time, average, max, climbed; hold to reset), Performance (0-30 and 0-60 times from a stop), Rides (recording, last rides, upload state) and GPS & device. Layout Speed Test shows ##.## and the MAX; double-tap to reset MAX.</p></div>
+    <div><h2>Extras</h2><p>The dial sweeps to full and back at start-up. In the amber and red zones the arc glows (and pulses gently in the red). Layout: Dial, or Digits for one huge number coloured by zone. Auto brightness follows the GPS time of day.</p></div>
+    <div><h2>Porting</h2><p>The drawing uses only arcs, lines and text, so it maps directly onto Arduino_GFX or LVGL calls on the real board.</p></div>
+  </div>
+</div>
+
+<script>
+{
+const S=466,C=S/2,cv=document.getElementById('scr'),g=cv.getContext('2d');
+const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=S*dpr;cv.height=S*dpr;g.scale(dpr,dpr);
+const $=id=>document.getElementById(id);
+const net={wifiSet:false,wifiOn:true,inRange:true,ssid:'Home WiFi',portal:false,portalAt:0,hub:'none',hubAt:0,name:'Rider',code:'ACDE-FG23',msg:'',
+  bikes:[{id:11,label:'2019 Honda Ruckus'},{id:12,label:'2022 Honda Grom'}],bike:-1,uploading:false,upAt:0,
+  rec:false,recT:0,recDist:0,stopT:0,recStart:'',rides:[]};
+const netConn=()=>net.wifiSet&&net.wifiOn&&net.inRange&&!net.portal;
+const bikeLabel=()=>{const b=net.bikes.find(b=>b.id===net.bike);return b?b.label:'No bike'};
+const st={nightAfter:2,autoOff:7,idleT:0,mode:'ride',trueMph:0,gpsMph:0,shown:0,numShown:0,fix:true,sats:11,unit:'mph',max:100,tripMax:0,
+  usb:true,power:'on',offAt:0,bootAt:0,t:0,lastGps:0,lastNum:0,fixAt:0,allMax:0,bright:'auto',theme:'black',night:false,batt:80,lowWarned:false,layout:'dial',sweepAt:0,testMax:0,last3:[0,0,0],lastTap:-9,tDist:0,tMove:0,tClimb:0,climbRef:null,acc:{armed:false,stopT:null,launch:null,prevT:null,prevV:0,got1:false,b1:0,l1:0,b2:0,l2:0},offMsg:'Saving trip…',dist:0,gpsAlt:0,altNoise:0,altShown:null,altNum:null,showAlt:true};
+const K=()=>st.unit==='mph'?1:1.609344;
+const SCALES=[40,60,80,100,120,160];
+const terrain=d=>366+28*Math.sin(d/900)+11*Math.sin(d/260+1);   // road height in metres along the route
+const altText=m=>st.unit==='mph'?Math.round(m*3.28084/10)*10:Math.round(m/3)*3;
+const fmt=n=>n.toLocaleString('en-US');
+const BASE={bg0:'#000000',bg1:'#000000',track:'#1d1f22',tickMaj:'#d8d8d8',tickMin:'#6b6e74',label:'#9b9ea5',sub:'#c9cbd0',num:'#ffffff',dim:'#4a4d53',edge:'#3a3d42',ok:'#2fe07a',warn:'#ffb020',zones:['#2fe07a','#ffb020','#ff3b30']};
+const colour=(name,deep,vivid,tint)=>({...BASE,name,bg0:deep,bg1:vivid,track:'rgba(0,0,0,.55)',tickMaj:'#ffffff',tickMin:tint,label:tint,sub:'#ffffff',dim:tint,edge:tint});
+const LIGHT={num:'#111214',label:'#3b3d42',sub:'#1d1f22',tickMaj:'#1d1f22',tickMin:'#6b6e74',dim:'#8a8d93',edge:'#6b6e74',ok:'#00873c',warn:'#a85400',track:'rgba(0,0,0,.14)',zones:['#00a14a','#e07000','#d0001c'],light:true};
+const THEMES={
+  black:{...BASE,name:'Black'},
+  red:colour('Red','#3a0207','#d0101f','#ffc2c7'),
+  orange:colour('Orange','#3d1400','#f06a0f','#ffd3b3'),
+  gold:colour('Gold','#2e2200','#c99a00','#ffe9a8'),
+  green:colour('Green','#032614','#0f9d48','#bff0d2'),
+  blue:colour('Blue','#03133d','#1760e6','#c4d6ff'),
+  purple:colour('Purple','#1f0838','#7a2fd0','#e0ccff'),
+  teal:colour('Teal','#02292a','#0e9f9b','#b5f2ee'),
+  night:{...BASE,name:'Night',track:'#1c0907',tickMaj:'#a3372f',tickMin:'#4a1714',label:'#8a2e27',sub:'#a3372f',num:'#ff4a3d',dim:'#4a1714',edge:'#3a1210',ok:'#c0392b',warn:'#e0533f',zones:['#7d241d','#b8352a','#ff3b30']},
+};
+const SKINS=['black','red','orange','gold','green','blue','purple','teal','night','auto'];
+const veil=a=>TH().light?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';
+const skinKey=()=>st.theme==='auto'?(st.night?'night':'black'):st.theme;
+const TH=()=>THEMES[skinKey()];
+function drawBg(){const t=TH();const gr=g.createRadialGradient(C,C*0.92,20,C,C,S/2);gr.addColorStop(0,t.bg0);gr.addColorStop(1,t.bg1);g.fillStyle='#000';g.fillRect(0,0,S,S);g.fillStyle=gr;g.beginPath();g.arc(C,C,S/2,0,7);g.fill();
+  if(t.ring){g.strokeStyle=t.ring;g.lineWidth=4;g.beginPath();g.arc(C,C,S/2-3,0,7);g.stroke()}}
+function gaugeMax(){if(st.max!=='auto')return st.max;if(!st.allMax)return 60;const top=st.allMax*K()*1.15;return SCALES.find(v=>v>=top)||160}
+
+// ride profile: [seconds, target mph]
+const prof=[[4,0],[9,32],[6,34],[4,0],[3,0],[10,55],[8,62],[6,45],[5,0],[3,0],[12,78],[6,70],[6,0]];
+const profLen=prof.reduce((a,p)=>a+p[0],0);let rideT=0;
+function rideTarget(dt){rideT=(rideT+dt)%profLen;let t=rideT;for(const[d,v]of prof){if(t<d)return v;t-=d}return 0}
+
+function setPressed(attr,val){document.querySelectorAll('['+attr+']').forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===String(val)))}
+document.querySelectorAll('[data-gps]').forEach(b=>b.onclick=()=>{st.fix=b.dataset.gps==='fix';if(st.fix)st.fixAt=st.t+1.5;setPressed('data-gps',b.dataset.gps)});
+document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{st.unit=b.dataset.unit;setPressed('data-unit',st.unit);syncSlider()});
+document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{st.theme=b.dataset.skin;setPressed('data-skin',st.theme)});
+document.querySelectorAll('[data-tod]').forEach(b=>b.onclick=()=>{st.night=b.dataset.tod==='night';setPressed('data-tod',b.dataset.tod)});
+document.querySelectorAll('[data-max]').forEach(b=>b.onclick=()=>{st.max=b.dataset.max==='auto'?'auto':+b.dataset.max;setPressed('data-max',st.max)});
+$('park').onclick=()=>{st.mode='manual';st.trueMph=0;syncSlider();$('mode').textContent='Parked: hold the screen to open settings'};
+document.querySelectorAll('[data-usb]').forEach(b=>b.onclick=()=>setUsb(b.dataset.usb==='on'));
+document.querySelectorAll('[data-wifi]').forEach(b=>b.onclick=()=>{net.inRange=b.dataset.wifi==='home';setPressed('data-wifi',b.dataset.wifi)});
+$('wake').onclick=()=>{if(st.power==='sleep'&&(st.usb||st.batt>3)){st.power='boot';st.bootAt=st.t+1.2;st.fixAt=st.t+3}};
+$('reset').onclick=()=>st.tripMax=0;
+$('ride').onclick=()=>{st.mode='ride';$('mode').textContent='Riding: town loop with stops'};
+$('manual').onclick=()=>{st.mode='manual';$('mode').textContent='Manual: drag the speed slider'};
+$('spd').oninput=e=>{st.mode='manual';$('mode').textContent='Manual: drag the speed slider';st.trueMph=+e.target.value/K()};
+function syncSlider(){$('spd').max=st.unit==='mph'?160:250;$('spd').value=(st.trueMph*K()).toFixed(1);$('spdOut').textContent=Math.round(st.trueMph*K())+' '+(st.unit==='mph'?'mph':'km/h')}
+function setUsb(on){
+  st.usb=on;setPressed('data-usb',on?'on':'off');
+  if(st.power==='on')toast(on?'Charging':'On battery');
+  if(on&&st.power==='sleep'){st.power='boot';st.bootAt=st.t+1.2;st.fixAt=st.t+3}
+}
+
+// ---------- drawing (maps to Arduino_GFX: fillArc, drawLine, text) ----------
+const A0=135,SW=270,R1=226,R2=200;
+const rad=d=>d*Math.PI/180;
+function arc(r1,r2,a,b,col){g.beginPath();g.arc(C,C,r1,rad(a),rad(b));g.arc(C,C,r2,rad(b),rad(a),true);g.closePath();g.fillStyle=col;g.fill()}
+function text(s,x,y,size,col,w=700,align='center'){g.font=w+' '+size+'px "Barlow Condensed",sans-serif';g.textAlign=align;g.textBaseline='alphabetic';g.fillStyle=col;g.fillText(s,x,y)}
+const zone=f=>TH().zones[f<.6?0:f<.85?1:2];
+
+function drawRun(){
+  const k=K(),max=gaugeMax(),ok=st.fix&&st.t>=st.fixAt;
+  // start-up sweep: to full and back in 1.4 s
+  const ts=st.t-st.sweepAt,sw=ts>=0&&ts<1.4?(ts<.7?1-(1-ts/.7)**2:1-(ts/.7-1)**2):-1;
+  const frac=sw>=0?sw:Math.max(0,Math.min(1,st.shown*k/max));
+  arc(R1,R2,A0,A0+SW,TH().track);
+  if((ok||sw>=0)&&frac>.003){
+    if(frac>=.6){let s=.4+.5*(frac-.6)/.4;if(frac>=.85)s*=.75+.25*Math.sin(st.t*2*Math.PI*1.5);
+      g.save();g.shadowColor=zone(frac);g.shadowBlur=26*s;arc(R1,R2,A0,A0+SW*frac,zone(frac));g.restore()}
+    arc(R1,R2,A0,A0+SW*frac,zone(frac));
+  }
+  // trip max marker
+  if(st.tripMax>0){const a=rad(A0+SW*Math.min(1,st.tripMax*k/max));g.strokeStyle=TH().num;g.lineWidth=3;g.beginPath();g.moveTo(C+Math.cos(a)*(R1+2),C+Math.sin(a)*(R1+2));g.lineTo(C+Math.cos(a)*(R2-6),C+Math.sin(a)*(R2-6));g.stroke()}
+  const step=max<=60?10:max<=100?10:20,lab=max<=60?10:max<=100?20:40;
+  for(let s=0;s<=max;s+=step){const a=rad(A0+SW*s/max),big=s%lab===0;g.strokeStyle=big?TH().tickMaj:TH().tickMin;g.lineWidth=big?3:2;
+    g.beginPath();g.moveTo(C+Math.cos(a)*(R2-8),C+Math.sin(a)*(R2-8));g.lineTo(C+Math.cos(a)*(R2-(big?24:16)),C+Math.sin(a)*(R2-(big?24:16)));g.stroke();
+    if(big)text(String(s),C+Math.cos(a)*(R2-46),C+Math.sin(a)*(R2-46)+9,26,TH().label,600)}
+  // satellites + battery/usb row
+  drawSats(124,ok);
+  drawBatt(C,154);
+  if(sw>=0){
+    text(String(Math.round(sw*max)),C,C+62,172,TH().num);
+    text(st.unit==='mph'?'MPH':'KM/H',C,C+108,34,TH().unit||TH().label,600);
+  }else if(ok){
+    text(String(Math.round(st.numShown*k)),C,C+62,172,TH().num);
+    text(st.unit==='mph'?'MPH':'KM/H',C,C+108,34,TH().unit||TH().label,600);
+  }else{
+    text('--',C,C+50,150,TH().dim);
+    text(st.t<st.fixAt&&st.fix?'Getting a fix…':'Searching for satellites',C,C+104,28,TH().warn,600);
+  }
+  text('MAX '+Math.round(st.tripMax*k),C,C+160,30,TH().sub,600);
+  if(st.showAlt){
+    const label=(ok&&st.altNum!=null?fmt(st.altNum):'--')+(st.unit==='mph'?' FT':' M');
+    g.font='600 26px "Barlow Condensed",sans-serif';const w=g.measureText(label).width,x0=C-(w+26)/2;
+    g.fillStyle=TH().label;g.beginPath();g.moveTo(x0,C+196);g.lineTo(x0+9,C+180);g.lineTo(x0+13,C+186);g.lineTo(x0+16,C+182);g.lineTo(x0+22,C+196);g.closePath();g.fill();
+    text(label,x0+26,C+196,26,TH().label,600,'left');
+  }
+  if(st.power==='countdown'){
+    const left=Math.max(0,Math.ceil(st.offAt-st.t));
+    g.fillStyle=veil(.8);g.beginPath();g.arc(C,C,R2-4,0,7);g.fill();
+    text('Power off',C,C-20,48,TH().num);text('Shutting down in '+left,C,C+26,32,TH().warn,600);
+    text('Restore power to cancel',C,C+62,24,TH().label,500);
+  }
+}
+// Satellite dot and count, then the Wi-Fi icon (three arcs lit by signal; green while uploading)
+function drawSats(y,ok){
+  const label=(ok?st.sats:Math.max(0,Math.round(st.sats/3)))+' sats',wifi=net.wifiSet&&net.wifiOn;
+  g.font='600 24px "Barlow Condensed",sans-serif';const w=g.measureText(label).width,x0=C-(18+w+(wifi?30:0))/2;
+  g.fillStyle=ok?TH().ok:TH().warn;g.beginPath();g.arc(x0+6,y-8,6,0,7);g.fill();
+  text(label,x0+18,y,24,TH().sub,600,'left');
+  if(!wifi)return;
+  const x=x0+18+w+16,bars=netConn()?3:0,on=net.uploading?TH().ok:TH().sub;
+  g.fillStyle=bars?on:TH().dim;g.beginPath();g.arc(x,y-2,2.4,0,7);g.fill();
+  g.lineWidth=2.4;[5.5,10,14.5].forEach((r,i)=>{g.strokeStyle=bars>i?on:TH().dim;g.beginPath();g.arc(x,y-2,r,rad(-135),rad(-45));g.stroke()});
+}
+function drawBatt(cx,y){
+  const b=Math.round(st.batt),col=b<=10?'#ff3b30':b<=20?TH().warn:TH().sub,label=b+'%';
+  g.font='600 22px "Barlow Condensed",sans-serif';const tw=g.measureText(label).width,x0=cx-(32+6+tw)/2;
+  g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x0,y-14,28,14);g.fillStyle=col;g.fillRect(x0+28,y-10,3,6);
+  g.fillRect(x0+2,y-12,Math.max(1,24*b/100),10);
+  if(st.usb){g.fillStyle=TH().light?'#ffffff':'#000000';g.beginPath();g.moveTo(x0+16,y-15);g.lineTo(x0+10,y-6);g.lineTo(x0+14,y-6);g.lineTo(x0+12,y+1);g.lineTo(x0+19,y-9);g.lineTo(x0+15,y-9);g.closePath();g.fill()}
+  text(label,x0+38,y,22,col,600,'left');
+  if(net.rec){g.fillStyle='#ff3b30';g.beginPath();g.arc(x0-14,y-7,5,0,7);g.fill()}
+}
+function powerOff(msg){if(net.rec){net.rec=false;if(net.recT-net.stopT>=60)net.rides.unshift({start:net.recStart,dist:net.recDist,state:'waiting'})}ui.open=false;ui.drag=0;st.offMsg=msg||'Turning off…';st.power='saving';st.offAt=st.t+1}
+// ---------- settings screen (hold 2 s while stopped, swipe pages, tap to change) ----------
+const RESET_Y=C+128;
+const ridesWaiting=()=>net.rides.filter(r=>r.state==='waiting').length;
+const fnv=v=>typeof v==='function'?v():v;
+const pageBusy=()=>(PAGES[ui.page].name==='Wi-Fi'&&net.portal)||(PAGES[ui.page].name==='RuckusHub'&&(net.hub==='getting'||net.hub==='code'));
+const PAGES=[
+  {name:'Units',val:()=>st.unit==='mph'?'MPH':'KM/H',hint:'Tap to switch',tap:()=>{st.unit=st.unit==='mph'?'kmh':'mph';setPressed('data-unit',st.unit);syncSlider()}},
+  {name:'Gauge top speed',val:()=>st.max==='auto'?'AUTO':String(st.max),sub:()=>st.max==='auto'?'Now 0–'+gaugeMax():'',hint:'Tap to change',
+    tap:()=>{const o=[...SCALES,'auto'];st.max=o[(o.indexOf(st.max)+1)%o.length];setPressed('data-max',st.max)}},
+  {name:'Layout',val:()=>({dial:'DIAL',digits:'DIGITS',speedtest:'SPEED TEST'})[st.layout],sub:()=>({dial:'Arc gauge',digits:'One big number',speedtest:'##.## with MAX'})[st.layout],hint:'Tap to change',tap:()=>{const o=['dial','digits','speedtest'];st.layout=o[(o.indexOf(st.layout)+1)%3]}},
+  {name:'Trip max',val:()=>String(Math.round(st.tripMax*K())),sub:()=>st.unit==='mph'?'MPH':'KM/H',hold:{label:'Reset',hint:'Hold to reset',secs:1.5,act:()=>{st.tripMax=0;toast('Trip max reset')}}},
+  {name:'Brightness',val:()=>st.bright.toUpperCase(),sub:()=>st.bright==='auto'?'Now: '+(st.night?'Night':'Day'):'',hint:'Tap to change',tap:()=>{const o=['auto','low','medium','high'];st.bright=o[(o.indexOf(st.bright)+1)%o.length]}},
+  {name:'Elevation',val:()=>st.showAlt?'SHOW':'HIDE',sub:()=>st.unit==='mph'?'In feet':'In metres',hint:'Tap to change',tap:()=>{st.showAlt=!st.showAlt}},
+  {name:'Theme',val:()=>st.theme==='auto'?'AUTO':THEMES[st.theme].name.toUpperCase(),sub:()=>st.theme==='auto'?'Now: '+TH().name:'',hint:'Tap to change',
+    tap:()=>{st.theme=SKINS[(SKINS.indexOf(st.theme)+1)%SKINS.length];setPressed('data-skin',st.theme)}},
+  {name:'Night theme',val:()=>st.nightAfter?st.nightAfter+(st.nightAfter===1?' HOUR':' HOURS'):'SUNSET',
+    sub:()=>st.theme!=='auto'?'Used when Theme is Auto':(st.nightAfter?'After sunset. ':'')+'Now: '+(st.night?'Night':'Day'),hint:'Tap to change',
+    tap:()=>{st.nightAfter=(st.nightAfter+1)%4}},
+  {name:'Bike',val:()=>net.hub!=='linked'?'NO BIKE':bikeLabel(),sub:()=>net.hub!=='linked'?'Link RuckusHub first':'New rides go to this bike',
+    hint:'Tap to change',tap:()=>{if(net.hub!=='linked')return toast('Link RuckusHub first');const ids=[-1,...net.bikes.map(b=>b.id)];net.bike=ids[(ids.indexOf(net.bike)+1)%ids.length]}},
+  {name:'Wi-Fi',val:()=>!net.wifiSet?'NOT SET':net.wifiOn?'ON':'OFF',sub:()=>!net.wifiSet?'Set up from your phone':!net.wifiOn?net.ssid:netConn()?net.ssid+'  strong':'Looking for '+net.ssid,
+    tap:()=>{if(net.portal)return;if(!net.wifiSet)return toast('Hold Set up first');net.wifiOn=!net.wifiOn},
+    hold:{label:()=>!net.portal?'Set up':st.t-net.portalAt<2.5?'Wait':'Stop',hint:()=>net.portal?(st.t-net.portalAt<2.5?'Please wait':'Hold to stop'):!net.wifiSet?'Hold to set up':net.wifiOn?'Tap to turn off':'Tap to turn on',secs:1.5,
+      act:()=>{if(net.portal){if(st.t-net.portalAt>=2.5)net.portal=false}else{net.portal=true;net.portalAt=st.t}}}},
+  {name:'RuckusHub',val:()=>net.hub==='linked'?net.name:net.hub==='none'?'NOT LINKED':net.hub==='getting'?'...':net.code,
+    sub:()=>net.hub==='linked'?(net.uploading?'Uploading a ride...':ridesWaiting()?ridesWaiting()+' ride'+(ridesWaiting()===1?'':'s')+' to upload':(net.msg||'All rides uploaded')):net.hub==='none'?(net.msg||'Link to upload your rides'):net.hub==='getting'?'Getting a code':'Type it at ruckushub.me/link',
+    hold:{label:()=>net.hub==='linked'?'Unlink':net.hub==='none'?'Link':'Cancel',hint:()=>net.hub==='linked'?'Hold 2 s to unlink':net.hub==='none'?'Hold to link':'Hold to cancel',secs:()=>net.hub==='linked'?2:1.5,
+      act:()=>{if(net.hub==='linked'){net.hub='none';net.bike=-1;toast('Unlinked')}else if(net.hub==='none'){if(!netConn())return toast('Connect Wi-Fi first',2.5);net.hub='getting';net.hubAt=st.t;net.msg=''}else net.hub='none'}}},
+  {name:'Auto off',val:()=>st.autoOff?st.autoOff+' MIN':'NEVER',sub:()=>st.autoOff?'Stopped and untouched':'Stays on until you turn it off',hint:'Tap to change',
+    tap:()=>{const o=[0,5,7,10,15,30];st.autoOff=o[(o.indexOf(st.autoOff)+1)%o.length];st.idleT=0}},
+  {name:'Power',val:()=>Math.round(st.batt)+'%',sub:()=>st.usb?'Charging on USB':'On battery',hold:{label:'Off',hint:'Hold 2 s to turn off',secs:2,act:()=>powerOff('Turning off…')}},
+];
+const ui={info:false,ipage:0,open:false,page:0,view:0,drag:0,lastTouch:0,toast:'',toastUntil:0};
+const pr={down:false,x0:0,y0:0,t0:0,dx:0,hold:null,used:false};
+const toast=(s,d=1.6)=>{ui.toast=s;ui.toastUntil=st.t+d};
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height}}
+cv.addEventListener('pointerdown',e=>{
+  if(st.power!=='on')return;
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const p=pt(e);Object.assign(pr,{down:true,x0:p.x,y0:p.y,t0:st.t,dx:0,hold:null,used:false});ui.lastTouch=st.t;
+  if(ui.info){if(ui.ipage===0)pr.hold='trip'}
+  else if(!ui.open){pr.hold=st.shown>=3?'riding':'open'}
+  else if(PAGES[ui.page].hold&&Math.hypot(p.x-C,p.y-RESET_Y)<56)pr.hold='btn';
+});
+cv.addEventListener('pointermove',e=>{
+  if(!pr.down)return;const p=pt(e);pr.dx=p.x-pr.x0;
+  if(Math.hypot(pr.dx,p.y-pr.y0)>20)pr.hold=null;
+});
+function release(){
+  if(!pr.down)return;pr.down=false;ui.lastTouch=st.t;
+  if(ui.info&&!pr.used){const dx=pr.dx;if(dx<-60&&ui.ipage<3)ui.ipage++;else if(dx>60){if(ui.ipage>0)ui.ipage--;else ui.info=false}}
+  else if(!ui.open&&!pr.used){const dx=pr.dx;
+    if(dx<-60){ui.info=true;ui.ipage=0}
+    else if(st.layout==='speedtest'&&Math.abs(dx)<12&&st.t-pr.t0<.35){if(st.t-st.lastTap<.45){st.testMax=0;st.lastTap=-9;toast('MAX reset')}else st.lastTap=st.t}}
+  if(ui.open&&!pr.used){
+    const dx=pr.dx;ui.drag=0;
+    if(dx<-60)ui.page=(ui.page+1)%PAGES.length;
+    else if(dx>60)ui.page=(ui.page+PAGES.length-1)%PAGES.length;
+    else if(Math.abs(dx)<12&&st.t-pr.t0<.5&&PAGES[ui.page].tap&&!(PAGES[ui.page].hold&&Math.hypot(pr.x0-C,pr.y0-RESET_Y)<56))PAGES[ui.page].tap();
+  }
+  pr.hold=null;ui.drag=0;
+}
+cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+function ring(r,frac,col,w=6){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.arc(C,C,r,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);g.stroke();g.lineCap='butt'}
+function drawSettings(){
+  for(let i=0;i<PAGES.length;i++){
+    const x=i*S-ui.view;if(Math.abs(x)>=S)continue;const P=PAGES[i];
+    g.save();g.translate(-x,0);
+    text(P.name,C,140,34,TH().label,600);
+    const vy=P.hold?C+18:C+38;
+    if(P.name==='Wi-Fi'&&net.portal&&st.t-net.portalAt<2.5){
+      text('Starting Wi-Fi set-up...',C,222,34,TH().num,600);text('Looking for nearby networks',C,262,24,TH().label,600);
+    }else if(P.name==='Wi-Fi'&&net.portal){
+      text('On your phone, join this Wi-Fi:',C,184,24,TH().label,600);text('RuckusHub-Speedo-4F2A',C,222,34,TH().num,600);
+      text('Password  48213907',C,260,34,TH().num,600);text('A page opens (or go to 192.168.4.1)',C,296,24,TH().label,600);
+    }else{
+      const v=P.val(),small=/[a-z]/.test(v)||v.length>9;
+      if(small)text(v,C,vy-14,34,TH().num,600);else text(v,C,vy,v.length>6?80:v.length>4?100:120,TH().num);
+      const sub=P.sub?P.sub():'';if(sub)text(sub,C,vy+40,28,TH().label,600);
+    }
+    if(P.hold){
+      const H=P.hold,held=pr.down&&pr.hold==='btn'&&i===ui.page?Math.min(1,(st.t-pr.t0)/fnv(H.secs)):0;
+      g.fillStyle=TH().track;g.beginPath();g.arc(C,RESET_Y,44,0,7);g.fill();
+      g.strokeStyle=TH().edge;g.lineWidth=2;g.stroke();
+      if(held>0){g.strokeStyle='#ff3b30';g.lineWidth=6;g.beginPath();g.arc(C,RESET_Y,44,-Math.PI/2,-Math.PI/2+Math.PI*2*held);g.stroke()}
+      text(fnv(H.label),C,RESET_Y+9,28,TH().num,600);
+      text(fnv(H.hint),C,RESET_Y+72,22,TH().label,500);
+    }else text(P.hint,C,C+128,26,TH().warn,600);
+    g.restore();
+  }
+  for(let i=0;i<PAGES.length;i++){g.fillStyle=i===ui.page?TH().num:TH().dim;g.beginPath();g.arc(C+(i-(PAGES.length-1)/2)*20,88,i===ui.page?6:5,0,7);g.fill()}
+  const left=Math.max(0,10-(st.t-ui.lastTouch));
+  if(!pr.down&&left<4&&!pageBusy())text('Closing in '+Math.ceil(left),C,S-34,22,TH().tickMin,500);
+}
+function drawSaving(){text(st.offMsg,C,C-4,42,TH().num);text('Saving trip',C,C+34,28,TH().label,600)}
+function drawSpeedTest(){
+  const k=K(),ok=st.fix&&st.t>=st.fixAt;
+  drawSats(84,ok);
+  drawBatt(C,114);
+  if(ok){text((st.gpsMph*k).toFixed(2),C,C+52,172,TH().num);text(st.unit==='mph'?'MPH':'KM/H',C,C+96,34,TH().unit||TH().label,600)}
+  else{text('--.--',C,C+52,172,TH().dim);text('Searching for satellites',C,C+96,28,TH().warn,600)}
+  text('MAX',C,C+128,24,TH().label,600);
+  text((st.testMax*k).toFixed(2),C,C+192,80,TH().zones[1]);
+}
+function drawInfo(){
+  const k=K(),u=st.unit==='mph'?'mph':'km/h',Y0=C-62,DY=48,A=st.acc;
+  text(['Trip','Performance','Rides','GPS & device'][ui.ipage],C,128,34,TH().label,600);
+  for(let i=0;i<4;i++){g.fillStyle=i===ui.ipage?TH().num:TH().dim;g.beginPath();g.arc(C+(i-1.5)*20,88,i===ui.ipage?6:5,0,7);g.fill()}
+  const row=(l,v,y)=>{text(l,C-150,y,28,TH().label,600,'left');text(v,C+150,y,34,TH().num,700,'right')};
+  const sec=s=>s>0?s.toFixed(2)+' s':'--',hm=t=>{t=Math.floor(t);return Math.floor(t/3600)+':'+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+  if(ui.ipage===0){const avg=st.tMove>1?st.tDist/(st.tMove/3600):0;
+    row('Distance',(st.tDist*(st.unit==='mph'?1:1.609344)).toFixed(2)+(st.unit==='mph'?' mi':' km'),Y0);row('Moving time',hm(st.tMove),Y0+DY);
+    row('Average',(avg*k).toFixed(1)+' '+u,Y0+2*DY);row('Max speed',(st.tripMax*k).toFixed(1)+' '+u,Y0+3*DY);
+    row('Climbed',Math.round(st.unit==='mph'?st.tClimb*3.28084:st.tClimb)+(st.unit==='mph'?' ft':' m'),Y0+4*DY);text('Hold to reset trip',C,Y0+4*DY+40,24,TH().dim,600)}
+  else if(ui.ipage===1){const m=st.unit==='mph';
+    row(m?'Best 0-30':'Best 0-50',sec(A.b1),Y0);row(m?'Last 0-30':'Last 0-50',sec(A.l1),Y0+DY);row(m?'Best 0-60':'Best 0-100',sec(A.b2),Y0+2*DY);row(m?'Last 0-60':'Last 0-100',sec(A.l2),Y0+3*DY);
+    row('All-time max',(st.allMax*k).toFixed(1)+' '+u,Y0+4*DY);text(A.armed&&A.launch==null?'Ready: timing starts when you move':'Stop for 1 s to time a run',C,Y0+4*DY+40,24,TH().dim,600)}
+  else if(ui.ipage===2){const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],mi=st.unit==='mph';
+    row('Recording',net.rec?hm(net.recT):'--',Y0);
+    if(!net.rides.length)row('No rides yet','',Y0+DY);
+    net.rides.slice(0,4).forEach((r,i)=>{const d=new Date(r.start);row(M[d.getUTCMonth()]+' '+d.getUTCDate(),(r.dist/(mi?1609.344:1000)).toFixed(1)+(mi?' mi  ':' km  ')+r.state,Y0+(i+1)*DY)});
+    text(net.hub!=='linked'?'Link RuckusHub to upload':net.uploading?'Uploading...':ridesWaiting()?ridesWaiting()+' waiting for Wi-Fi':'All rides uploaded',C,Y0+4*DY+40,24,TH().dim,600)}
+  else{const ok=st.fix&&st.t>=st.fixAt;
+    row('Satellites',st.sats+'  '+(ok?'fix':'no fix'),Y0);row('GPS','10.0 Hz  HDOP 0.8',Y0+DY);row('Heading',st.gpsMph>=3?'NE  45':'--',Y0+2*DY);
+    const d=new Date();row('Clock',d.toISOString().slice(11,19)+' UTC',Y0+3*DY);row('Battery',(3.3+st.batt/100*.9).toFixed(2)+' V  '+Math.round(st.batt)+'%',Y0+4*DY);text('v1.2.0-dev   Speedo-4F2A',C,Y0+4*DY+40,24,TH().dim,600)}
+  text(st.fix&&st.t>=st.fixAt?Math.round(st.numShown*k)+(st.unit==='mph'?' MPH':' KM/H'):'--',C,S-30,28,TH().sub,600);
+}
+function drawDigits(){
+  const k=K(),ok=st.fix&&st.t>=st.fixAt,frac=Math.max(0,Math.min(1,st.shown*k/gaugeMax()));
+  drawSats(84,ok);
+  drawBatt(C,114);
+  if(ok){text(String(Math.round(st.numShown*k)),C,C+88,250,frac<.6?TH().num:frac<.85?TH().zones[1]:TH().zones[2]);
+    text(st.unit==='mph'?'MPH':'KM/H',C,C+134,34,TH().unit||TH().label,600)}
+  else{text('--',C,C+70,250,TH().dim);text('Searching for satellites',C,C+134,28,TH().warn,600)}
+  const u=st.unit==='mph'?' FT':' M',el=st.showAlt?'   '+(ok&&st.altNum!=null?fmt(st.altNum):'--')+u:'';
+  text('MAX '+Math.round(st.tripMax*k)+el,C,C+180,28,TH().sub,600);
+}
+function drawBoot(){text('RuckusHub',C,C-52,34,'#ff6a13',700);text('GPS',C,C+12,64,TH().ok);text('Speedometer',C,C+52,30,TH().label,600)}
+
+// ---------- simulation loop ----------
+let last=performance.now(),acc=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;st.t+=dt;
+  if(st.mode==='ride'){const tgt=rideTarget(dt);const a=tgt>st.trueMph?7:-14;st.trueMph+=Math.sign(tgt-st.trueMph)*Math.min(Math.abs(tgt-st.trueMph),Math.abs(a)*dt);syncSlider()}
+  else $('spdOut').textContent=Math.round(st.trueMph*K())+' '+(st.unit==='mph'?'mph':'km/h');
+  st.dist+=st.trueMph*0.44704*dt;
+  const roadAlt=terrain(st.dist);
+  $('altOut').textContent=st.unit==='mph'?fmt(Math.round(roadAlt*3.28084))+' ft':fmt(Math.round(roadAlt))+' m';
+  // GPS at 10 Hz
+  if(st.t-st.lastGps>=.1){st.lastGps=st.t;
+    if(st.fix&&st.t>=st.fixAt){st.altNoise=st.altNoise*.97+(Math.random()-.5)*1.4;st.gpsAlt=roadAlt+st.altNoise;st.altShown=st.altShown==null?st.gpsAlt:st.altShown+(st.gpsAlt-st.altShown)*.033;let r=st.trueMph+(Math.random()-.5)*.6;st.gpsMph=r<1?0:r;
+      {const L=st.last3;L.push(st.gpsMph);L.shift();const m=[...L].sort((a,b)=>a-b)[1];if(m>st.testMax)st.testMax=m;
+       if(st.gpsMph>=1){st.tDist+=st.gpsMph*.1/3600;st.tMove+=.1}
+       const A=st.acc,v=st.gpsMph,now=st.t,T1=st.unit==='mph'?30:50/1.609344,T2=st.unit==='mph'?60:100/1.609344;
+       if(v<1){if(A.stopT==null)A.stopT=now;if(now-A.stopT>=1){A.armed=true;A.launch=null;A.got1=false}}else A.stopT=null;
+       if(A.armed&&A.launch==null&&v>=1&&A.prevT!=null){const f=(1-A.prevV)/Math.max(.01,v-A.prevV);A.launch=A.prevT+Math.min(1,Math.max(0,f))*(now-A.prevT)}
+       if(A.armed&&A.launch!=null){const cr=T=>A.prevV<T&&v>=T?(A.prevT+(T-A.prevV)/Math.max(.01,v-A.prevV)*(now-A.prevT))-A.launch:-1;
+         const t1=cr(T1);if(t1>0&&!A.got1){A.got1=true;A.l1=t1;if(!A.b1||t1<A.b1)A.b1=t1}
+         const t2=cr(T2);if(t2>0){A.l2=t2;if(!A.b2||t2<A.b2)A.b2=t2;A.armed=false}}
+       A.prevV=v;A.prevT=now}st.sats=Math.max(7,Math.min(14,st.sats+(Math.random()<.05?(Math.random()<.5?-1:1):0)))}
+    else{st.gpsMph=0;st.altShown=null}}
+  // arc eases every frame; number at 4 Hz
+  st.shown+=(st.gpsMph-st.shown)*Math.min(1,dt*8);
+  if(st.t-st.lastNum>=.25){st.lastNum=st.t;st.altNum=st.altShown==null?null:altText(st.altShown);st.numShown=st.shown<1?0:st.shown;if(st.fix&&st.t>=st.fixAt){st.tripMax=Math.max(st.tripMax,st.gpsMph);st.allMax=Math.max(st.allMax,st.gpsMph)}}
+  if(st.altShown!=null&&st.fix){if(st.climbRef==null)st.climbRef=st.altShown;if(st.altShown>st.climbRef+3){st.tClimb+=st.altShown-st.climbRef;st.climbRef=st.altShown}else if(st.altShown<st.climbRef-3)st.climbRef=st.altShown}
+  if(pr.down&&pr.hold==='riding'&&st.t-pr.t0>=.5){pr.hold=null;toast('Stop to open settings')}
+  if(pr.down&&pr.hold==='trip'&&st.t-pr.t0>=2){st.tDist=0;st.tMove=0;st.tClimb=0;st.climbRef=null;pr.hold=null;pr.used=true;toast('Trip reset')}
+  // settings: hold timers, auto-close, page slide
+  if(pr.down&&pr.hold==='open'&&!ui.open&&st.shown>=3){pr.hold='riding'}
+  if(pr.down&&pr.hold==='open'&&st.t-pr.t0>=2){ui.open=true;ui.page=0;ui.view=0;pr.hold=null;pr.used=true;ui.lastTouch=st.t}
+  if(pr.down&&pr.hold==='btn'&&ui.open&&st.t-pr.t0>=fnv(PAGES[ui.page].hold.secs)){const a=PAGES[ui.page].hold.act;pr.hold=null;pr.used=true;a()}
+  // battery: charges on USB, drains on battery (sped up for the demo)
+  if(st.usb)st.batt=Math.min(100,st.batt+dt*.5);else if(st.power!=='sleep')st.batt=Math.max(0,st.batt-dt*.5);
+  if(st.batt>12)st.lowWarned=false;
+  if(!st.usb&&st.power==='on'&&st.batt<=10&&!st.lowWarned){st.lowWarned=true;toast('Battery low',2.5)}
+  if(!st.usb&&st.power==='on'&&st.batt<=3)powerOff('Battery empty');
+  $('battOut').textContent=(st.usb?'Charging ':'Battery ')+Math.round(st.batt)+' %';
+  if(ui.open&&((!pr.down&&st.t-ui.lastTouch>10&&!pageBusy())||st.shown>=3||st.power!=='on')){ui.open=false;ui.drag=0}
+  // Auto off: stopped and untouched for the chosen minutes (30 s warning; a touch keeps it on)
+  if(st.power==='on'){if(!st.autoOff||st.gpsMph>=2||pr.down||net.uploading||net.portal||net.hub==='getting'||net.hub==='code'||st.t-ui.lastTouch<.1)st.idleT=0;else st.idleT+=dt;
+    const lim=st.autoOff*60;if(st.autoOff&&st.idleT>=lim){st.idleT=0;powerOff('Auto off')}else if(st.autoOff&&st.idleT>=lim-30){ui.toast='Turning off in '+Math.ceil(lim-st.idleT)+' s';ui.toastUntil=st.t+.2}}
+  // Wi-Fi set-up and linking (simulated phone), ride recording and upload
+  if(net.portal&&st.t-net.portalAt>10){net.portal=false;net.wifiSet=true;net.wifiOn=true;toast('Wi-Fi saved')}
+  if(net.hub==='getting'&&st.t-net.hubAt>1.2){net.hub='code';net.hubAt=st.t}
+  if(net.hub==='code'&&st.t-net.hubAt>7){net.hub='linked';toast('Linked to RuckusHub')}
+  const moving=st.fix&&st.t>=st.fixAt&&st.gpsMph>=1;
+  if(!net.rec&&st.shown>=5&&st.fix){net.rec=true;net.recT=0;net.recDist=0;net.stopT=0;net.recStart=new Date().toISOString();net.recBike=net.hub==='linked'?net.bike:-1}
+  if(net.rec&&st.power==='on'){net.recT+=dt;net.recDist+=st.gpsMph*0.44704*dt;net.stopT=moving?0:net.stopT+dt;
+    if(net.stopT>300){net.rec=false;if(net.recT-net.stopT>=60)net.rides.unshift({start:net.recStart,dist:net.recDist,state:'waiting'})}}
+  if(!net.uploading&&net.hub==='linked'&&netConn()&&st.shown<3&&ridesWaiting()){net.uploading=true;net.upAt=st.t}
+  if(net.uploading&&st.t-net.upAt>3){net.uploading=false;const r=[...net.rides].reverse().find(r=>r.state==='waiting');if(r)r.state='sent';net.msg='Ride uploaded'}
+  $('netOut').textContent=(net.wifiSet?(netConn()?'Connected':'Not connected'):'Not set up')+' · '+(net.hub==='linked'?'linked':'not linked')+(net.rec?' · recording':'');
+  ui.view=ui.page*S;
+  // power states
+  if(st.power==='countdown'&&st.t>=st.offAt){st.power='saving';st.offAt=st.t+.8}
+  else if(st.power==='saving'&&st.t>=st.offAt)st.power='sleep';
+  else if(st.power==='boot'&&st.t>=st.bootAt){st.power='on';st.sweepAt=st.t}
+  acc+=dt;
+  if(acc>=1/30){acc=0;
+    if(st.power==='sleep'){g.fillStyle='#000';g.fillRect(0,0,S,S)}else drawBg();
+    if(st.power==='on'&&ui.open)drawSettings();
+    else if(st.power==='on'||st.power==='countdown'){if(ui.info)drawInfo();else if(st.layout==='digits')drawDigits();else if(st.layout==='speedtest')drawSpeedTest();else drawRun()}else if(st.power==='saving')drawSaving();else if(st.power==='boot')drawBoot();
+    if(pr.down&&(pr.hold==='open'||pr.hold==='trip')&&st.t-pr.t0>.25){const f=Math.min(1,(st.t-pr.t0)/2),tr=pr.hold==='trip';g.fillStyle=veil(.7);g.beginPath();g.arc(C,C,190,0,7);g.fill();ring(150,1,TH().track,10);ring(150,f,tr?TH().zones[2]:TH().num,10);text(tr?'Hold to reset trip':'Hold for settings',C,C+10,30,TH().num,600)}
+    if(st.t<ui.toastUntil&&st.power==='on'){g.fillStyle=TH().light?'rgba(255,255,255,.92)':'rgba(20,21,24,.92)';g.beginPath();g.roundRect(C-150,S-118,300,50,25);g.fill();text(ui.toast,C,S-84,26,TH().num,600)}
+    const dim={low:.55,medium:.3,high:0,auto:st.night?.55:0}[st.bright];if(dim&&st.power!=='sleep'){g.fillStyle='rgba(0,0,0,'+dim+')';g.fillRect(0,0,S,S)}
+    $('devnote').textContent=st.power==='sleep'?'Off · press BOOT or plug in USB to turn on':st.power==='boot'?'Booting…':st.fix?'Screen on · drawing at 30 fps · GPS 10 Hz':'Screen on · no GPS signal';
+  }
+  requestAnimationFrame(frame);
+}
+(document.fonts?document.fonts.load('700 40px "Barlow Condensed"').catch(()=>{}):Promise.resolve()).finally(()=>requestAnimationFrame(frame));
+}
+</script>
