@@ -1309,7 +1309,8 @@ void drawInfo() {
     infoRow("Heading", c, Y0 + 2 * DY);
     infoRow("Clock", d, Y0 + 3 * DY);
     infoRow("Battery", e, Y0 + 4 * DY);
-    centerText("v" FW_VERSION, C, Y0 + 4 * DY + 40, AA_24, col.dim);
+    snprintf(a, sizeof(a), "v" FW_VERSION "   %s", netHostname() + 10);   // "Speedo-4F2A"
+    centerText(a, C, Y0 + 4 * DY + 40, AA_24, col.dim);
   }
   // Current speed always visible at the bottom
   snprintf(a, sizeof(a), "%d %s", numberMph, useMph ? "MPH" : "KM/H");

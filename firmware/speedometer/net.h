@@ -8,6 +8,7 @@
 void netBegin(const char *firmwareVersion);
 void netSetRiding(bool riding);   // no uploads and fewer Wi-Fi retries while riding
 void netStop();                   // before power-off
+const char *netHostname();        // "RuckusHub-Speedo-4F2A": the name the router shows
 
 // ---- Wi-Fi ----
 bool netWifiConfigured();

@@ -8,6 +8,7 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <Preferences.h>
+#include "esp_mac.h"
 
 static const char *BASE = "https://ruckushub.me";
 static const int MAX_BIKES = 20;
@@ -29,6 +30,10 @@ static int bikeCount = 0;
 static int selectedBike = -1;
 
 static String userAgent = "RuckusHub-Speedometer";
+// Network name the router shows: RuckusHub-Speedo- + the last 4 characters of the Wi-Fi
+// MAC address (the same 4 as the set-up network), so each unit can be told apart.
+static char hostName[32] = "RuckusHub-Speedo";
+static char macTail[5] = "";
 static volatile bool isRiding = false;
 static volatile int hubState = HUB_NONE;
 static char hubCode[12] = "";
@@ -354,11 +359,10 @@ static void pageSave() {
 }
 
 static void portalBegin() {
-  uint8_t mac[6];
-  WiFi.macAddress(mac);
-  snprintf(portalSsid, sizeof(portalSsid), "RuckusHub-Speedo-%02X%02X", mac[4], mac[5]);
+  strlcpy(portalSsid, hostName, sizeof(portalSsid));
   snprintf(portalPass, sizeof(portalPass), "%08lu", (unsigned long)(esp_random() % 100000000UL));
   WiFi.disconnect(true);
+  WiFi.setHostname(hostName);
   WiFi.mode(WIFI_AP_STA);
   int n = WiFi.scanNetworks();
   scanOptions = "";
@@ -453,6 +457,7 @@ static void netTask(void *) {
       } else if (!lastAttempt || now - lastAttempt > (isRiding ? 180000UL : 60000UL)) {
         lastAttempt = attemptStart = now;
         attempting = true;
+        WiFi.setHostname(hostName);               // before the radio starts, or it's ignored
         WiFi.mode(WIFI_STA);
         WiFi.setSleep(true);                      // modem sleep between packets: saves battery
         WiFi.begin(ssid.c_str(), pass.c_str());
@@ -485,6 +490,11 @@ void netBegin(const char *firmwareVersion) {
   dataLock = xSemaphoreCreateMutex();
   userAgent = String("RuckusHub-Speedometer/") + firmwareVersion;
   loadAll();
+  uint8_t mac[6] = {0};
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);                    // the address the router sees
+  snprintf(macTail, sizeof(macTail), "%02X%02X", mac[4], mac[5]);
+  snprintf(hostName, sizeof(hostName), "RuckusHub-Speedo-%s", macTail);
+  WiFi.setHostname(hostName);
   WiFi.persistent(false);
   WiFi.setAutoReconnect(false);
   WiFi.mode(WIFI_OFF);
@@ -492,6 +502,7 @@ void netBegin(const char *firmwareVersion) {
 }
 
 void netSetRiding(bool r) { isRiding = r; }
+const char *netHostname() { return hostName; }
 void netStop() { portalEnd(); WiFi.disconnect(true); WiFi.mode(WIFI_OFF); }
 
 bool netWifiConfigured() { return ssid.length() > 0; }

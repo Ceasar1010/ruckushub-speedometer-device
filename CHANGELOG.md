@@ -2,6 +2,9 @@
 
 ## Unreleased (develop, firmware 1.2.0-dev)
 
+- **Network name:** on Wi-Fi the speedometer now shows in the router's device list as
+  **RuckusHub-Speedo-XXXX**, where XXXX is the end of its MAC address (the same 4 characters
+  as its set-up network). Also shown at the bottom of the GPS & device info page.
 - **Case:** RST and BOOT are now **flex tabs** built into the case wall (a U-shaped slot
   with a bump inside that presses the board's switch; press the raised dot), moved 1.6 mm
   toward the back to line up with the switches. No holes, no paperclip. (Case only; Dev

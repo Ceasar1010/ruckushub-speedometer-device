@@ -423,6 +423,11 @@ gets its own key (same limited key as the phone app: garage bikes + save rides).
 `POST /api/device/code`, `POST /api/device/token`, then `/api/app/me`, `/api/app/rides`,
 `/api/app/disconnect` (see the ruckushub repo's CLAUDE.md, "Speedometer device").
 
+**Network name (2 Dec 2026, owner):** hostname `RuckusHub-Speedo-XXXX`, XXXX = last 2 bytes of
+the Wi-Fi station MAC (`esp_read_mac`, same as the set-up network's name); set with
+`WiFi.setHostname` before every `WiFi.mode`. Shown on the GPS & device page. A future tach
+would use `RuckusHub-Tach-XXXX`.
+
 **Upload**: when linked, connected and not riding, each finished ride is sent (oldest
 first) as RuckusHub's ride JSON (`isPublic: false`, title "Ride", bike = the one chosen
 when the ride started, or none). 401 → link again; 400 → marked "refused", not retried;
