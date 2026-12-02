@@ -12,3 +12,7 @@ phone app and from there to [RuckusHub](https://ruckushub.me).
 - **Case (round puck, version 2, not ready to print):** [case/case.scad](case/case.scad) · [parts list](case/PARTS.md)
 
 ![Case, front](case/preview-front.png)
+
+On Wi-Fi, each speedometer shows in your router's device list as **RuckusHub-Speedo-XXXX**
+(XXXX = the last 4 characters of its MAC address, also shown on its GPS & device page).
+

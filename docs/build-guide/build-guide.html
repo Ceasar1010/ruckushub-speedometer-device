@@ -303,7 +303,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <tr><td>Trip</td><td>Distance, moving time, average moving speed, max speed and elevation climbed since the last reset. <b>Hold 2 s</b> on this page to reset the trip.</td></tr>
     <tr><td>Performance</td><td>Best and last 0–30 and 0–60 mph times (0–50 / 0–100 with KM/H), timed automatically: stop for 1 second, then ride off. Also the all-time max.</td></tr>
     <tr><td>Rides</td><td>The ride being recorded (time), the last four rides (date, distance, sent or waiting) and the upload state.</td></tr>
-    <tr><td>GPS &amp; device</td><td>Satellites and fix, GPS update rate and accuracy (HDOP), heading, GPS clock (UTC), battery voltage and %, firmware version.</td></tr>
+    <tr><td>GPS &amp; device</td><td>Satellites and fix, GPS update rate and accuracy (HDOP), heading, GPS clock (UTC), battery voltage and %, firmware version and the unit's network name (e.g. Speedo-4F2A).</td></tr>
   </table>
   <h3 style="break-before:page">Rides, Wi-Fi and RuckusHub</h3>
   <div class="grid4 screen">
@@ -315,6 +315,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
   <table class="kv">
     <tr><td>Recording</td><td>Automatic: starts when you ride (over 5 mph for 2 s with a GPS fix), one point a second (speed and elevation only, <b>never your position</b>), in the board's own memory (no SD card, room for hundreds of hours). Ends after <b>5 minutes stopped</b> (the stop isn't part of the ride), at 4 hours (a new ride starts), or when it turns off. Rides under 1 minute or 300 m are dropped.</td></tr>
     <tr><td>1. Home Wi-Fi</td><td>Settings → <b>Wi-Fi</b> → hold <b>Set up</b>. After "Starting Wi-Fi set-up..." it shows its own network (RuckusHub-Speedo-XXXX) and a password. Join it on your phone; a page opens (or go to <b>192.168.4.1</b>). Pick your home Wi-Fi (2.4 GHz), type its password, <b>Save and connect</b>. Tap the Wi-Fi page to turn Wi-Fi off or on.</td></tr>
+    <tr><td>On your network</td><td>Your router's list of connected devices shows it as <b>RuckusHub-Speedo-XXXX</b>. XXXX is the last 4 characters of its MAC address: the same 4 as its set-up network, and shown at the bottom of the GPS &amp; device page. With several units, that tells them apart. (Most switches show only the MAC address, which the maker lists as Espressif.)</td></tr>
     <tr><td>2. Link RuckusHub</td><td>Settings → <b>RuckusHub</b> → hold <b>Link</b>. It shows a code like ACDE-FG23. On your phone or computer, signed in, go to <b>ruckushub.me/link</b>, type the code, <b>Link this speedometer</b>. Your name appears on the speedometer. It can only see your garage bikes and save rides. Unlink: hold Unlink 2 s, or at ruckushub.me/link.</td></tr>
     <tr><td>3. Pick the bike</td><td>Settings → <b>Bike</b>, tap through your garage (or No bike) <b>before</b> riding. Each ride goes to the bike chosen when it started.</td></tr>
     <tr><td>4. Upload</td><td>Automatic: when you're stopped and on home Wi-Fi, finished rides upload one by one (the Wi-Fi icon turns green). They are private on RuckusHub until you share them there.</td></tr>
@@ -408,6 +409,7 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <tr><td>Doesn't wake on USB</td><td>Battery probably full (no voltage rise): press BOOT. Also after Auto off while charging.</td></tr>
     <tr><td>Wi-Fi set-up page doesn't open on the phone</td><td>Stay connected when the phone says the network has no internet; open 192.168.4.1. Some phones need mobile data off for a moment.</td></tr>
     <tr><td>Wi-Fi "Looking for ..."</td><td>Out of range, a 5 GHz-only network, or a wrong password: hold Set up again.</td></tr>
+    <tr><td>Router still shows "esp32s3-…"</td><td>The router keeps the old name for a while: turn Wi-Fi off and on in Settings → Wi-Fi, or wait a few minutes.</td></tr>
     <tr><td>Rides stay "waiting"</td><td>Needs Wi-Fi connected, RuckusHub linked, and being stopped. "refused" means RuckusHub didn't accept that ride (shown on the RuckusHub page).</td></tr>
     <tr><td>Speed shows small numbers while still</td><td>Normal GPS jitter is hidden below 1 mph; indoors it can be worse. Outside it settles.</td></tr>
   </table>
@@ -432,6 +434,8 @@ figcaption { font-size: 8.5pt; color: #5a5d64; margin-top: 1mm; }
     <tr><td>Settings storage</td><td>ESP32 flash (Preferences, namespaces "speedo" and "net").</td></tr>
     <tr><td>Ride storage</td><td>FAT file system in the 9.9 MB "ffat" partition: 8 bytes per second per ride (time, speed, elevation).</td></tr>
     <tr><td>RuckusHub</td><td>HTTPS to ruckushub.me (Let's Encrypt / Google Trust roots): device link code, then the same ride upload as the Speedometer phone app.</td></tr>
+    <tr><td>Network name</td><td>DHCP hostname RuckusHub-Speedo-XXXX, from the last 2 bytes of the Wi-Fi MAC address.</td></tr>
+    <tr><td>Update page</td><td><a href="https://ceasar1010.github.io/ruckushub-speedometer-device/">ceasar1010.github.io/ruckushub-speedometer-device</a> (Chrome or Edge, USB-C): Stable, Beta, Dev.</td></tr>
     <tr><td>Hardware files</td><td><code>docs/specs/waveshare/</code>: board STEP model, dimension drawings, schematic (Apache 2.0).</td></tr>
   </table>
 </section>
