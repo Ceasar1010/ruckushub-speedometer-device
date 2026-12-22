@@ -400,6 +400,8 @@ Built in firmware 0.3.0-dev; site side live in RuckusHub 3.35-A26.
 Device tests: **Wi-Fi set-up works** (owner, 30 Nov 2026, build 43a177a, after two fixes:
 the 10-minute timer wrapped around, and the scan gap + Stop button ended set-up).
 Still to test: linking, bike choice, recording a ride, upload.
+**Field use (22 Dec 2026, owner):** Dev 1.2.0-dev (network-name build, fc46945 and later) used daily for
+about two weeks: "worked great, no issues".
 
 **Recording** (`firmware/speedometer/rides.cpp`): starts by itself when riding (held over
 5 mph for 2 s, GPS date known), one 8-byte sample a second (time, speed, elevation; never
