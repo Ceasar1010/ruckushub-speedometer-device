@@ -393,6 +393,8 @@ private claude.ai artifact: https://claude.ai/artifact/FRTJarm7fC5Xtjw7jcF2M4
 
 ## Rides and RuckusHub
 
+**v1.1.0 released (22 Dec 2026):** official, on `main` (Stable); develop continues as 1.3.0-dev.
+
 **Decision (30 Nov 2026, owner): direct to RuckusHub over Wi-Fi, no SD card, no phone app.**
 The bike is picked **before** riding (Settings → Bike), so there's nothing to do afterwards.
 Replaces the earlier plan (option 3: SD card + Bluetooth through the phone app).

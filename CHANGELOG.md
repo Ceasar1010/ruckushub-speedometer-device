@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (develop, firmware 1.3.0-dev)
+
+- Nothing new since v1.1.0 yet: Dev is the same as Stable.
+
 ## v1.1.0 — official release (22 Dec 2026)
 
 Branch `main`, tag `v1.1.0`. Build guide: `docs/RuckusHub-Speedometer-Build-Guide-v1.1.0.pdf`.
