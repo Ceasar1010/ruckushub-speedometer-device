@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased (develop, firmware 1.2.0-dev)
+## v1.1.0 — official release (22 Dec 2026)
+
+Branch `main`, tag `v1.1.0`. Build guide: `docs/RuckusHub-Speedometer-Build-Guide-v1.1.0.pdf`.
+Install from the USB update page (Stable). Everything in v1.1.0-pre.1 (below: ride
+recording, Wi-Fi, RuckusHub linking and upload, Bike, Auto off, Night theme), road-tested by
+the owner for two weeks of daily riding, plus:
 
 - **Network name:** on Wi-Fi the speedometer now shows in the router's device list as
   **RuckusHub-Speedo-XXXX**, where XXXX is the end of its MAC address (the same 4 characters
   as its set-up network). Also shown at the bottom of the GPS & device info page.
 - **Case:** RST and BOOT are now **flex tabs** built into the case wall (a U-shaped slot
   with a bump inside that presses the board's switch; press the raised dot), moved 1.6 mm
-  toward the back to line up with the switches. No holes, no paperclip. (Case only; Dev
-  firmware is the same as Beta.)
+  toward the back to line up with the switches. No holes, no paperclip.
 
 ## v1.1.0-pre.1 — pre-release (30 Nov 2026)
 

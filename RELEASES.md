@@ -48,3 +48,5 @@ section to the version (as for v1.1.0-pre.1).
   Speed Test layout, info screens, honest battery %, USB update page. See `CHANGELOG.md`.
 - **v1.1.0-pre.1** (30 Nov 2026): pre-release (Beta): ride recording, Wi-Fi, RuckusHub
   linking and upload, Bike, Auto off, Night theme. Branch `release/v1.1.0-pre`.
+- **v1.1.0** (22 Dec 2026): official release (`main`, Stable): v1.1.0-pre.1 plus the network
+  name (RuckusHub-Speedo-XXXX), the BOOT/RST flex-tab case and the Wi-Fi set-up fixes.
